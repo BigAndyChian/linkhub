@@ -7,13 +7,18 @@ using System.Text.RegularExpressions;
 
 namespace LinkHubUpdater;
 
-internal sealed record Device(string Endpoint, string Model, long Version);
+internal sealed record Device(string Endpoint, string Model, long Version, string Serial = "");
+
+internal delegate Task<string> AdbCommand(string[] args, CancellationToken cancellation, int seconds = 12,
+    Func<Stream, CancellationToken, Task>? writeInput = null);
 
 internal sealed class Adb
 {
+    private readonly AdbCommand RunAsync;
+    internal Adb(AdbCommand? command = null) => RunAsync = command ?? ExecuteAsync;
     private static readonly string Executable = Path.Combine(AppContext.BaseDirectory, "tools", "platform-tools", "adb.exe");
 
-    private static async Task<string> RunAsync(string[] args, CancellationToken cancellation, int seconds = 12,
+    private static async Task<string> ExecuteAsync(string[] args, CancellationToken cancellation, int seconds = 12,
         Func<Stream, CancellationToken, Task>? writeInput = null)
     {
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
@@ -55,7 +60,7 @@ internal sealed class Adb
         return output;
     }
 
-    private static Task<string> Shell(string endpoint, CancellationToken ct, params string[] args) =>
+    private Task<string> Shell(string endpoint, CancellationToken ct, params string[] args) =>
         RunAsync(["-s", endpoint, "shell", .. args], ct);
 
     public async Task<IReadOnlyList<Device>> DiscoverAsync(CancellationToken ct)
@@ -70,7 +75,7 @@ internal sealed class Adb
                 endpoints.Add(ep.ToString());
         }
         string mdns = "";
-        try { mdns = await RunAsync(["mdns", "services"], ct); } catch (IOException) { }
+        try { mdns = await RunAsync(["mdns", "services"], ct); } catch (IOException ex) { Diagnostics.Record("mDNS", ex.Message); }
         foreach (var line in mdns.Split('\n'))
         {
             var fields = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
@@ -99,7 +104,7 @@ internal sealed class Adb
             async (endpoint, token) =>
             {
                 try { found.Add(await IdentifyAsync(endpoint, token)); }
-                catch (IOException) { }
+                catch (IOException ex) { Diagnostics.Record(endpoint, ex.Message); }
             });
         return found.GroupBy(d => IPEndPoint.Parse(d.Endpoint).Address)
             .Select(g => g.OrderBy(d => IPEndPoint.Parse(d.Endpoint).Port == 5555).First())
@@ -134,15 +139,28 @@ internal sealed class Adb
         return hosts;
     }
 
-    private static async Task<Device> IdentifyAsync(string endpoint, CancellationToken ct)
+    public async Task PairAsync(string endpoint, string code, CancellationToken ct)
     {
-        await RunAsync(["connect", endpoint], ct, 8);
-        long version = await VersionAsync(endpoint, ct);
-        string model = await Shell(endpoint, ct, "getprop", "ro.product.model");
-        return new(endpoint, model.Split('\n')[0].Trim(), version);
+        if (!Regex.IsMatch(code, @"\A[0-9]{6}\z")) throw new ArgumentException("请输入六位配对码。");
+        string result = await RunAsync(["pair", endpoint], ct, 30, async (stream, token) =>
+            await stream.WriteAsync(System.Text.Encoding.ASCII.GetBytes(code + "\n"), token));
+        if (!result.Contains("Successfully paired", StringComparison.OrdinalIgnoreCase))
+            throw new IOException("配对失败，请重新检查配对端口和配对码。");
     }
 
-    public static async Task<long> VersionAsync(string endpoint, CancellationToken ct)
+    internal async Task<Device> IdentifyAsync(string endpoint, CancellationToken ct)
+    {
+        var connection = await RunAsync(["connect", endpoint], ct, 8);
+        if (connection.Contains("failed", StringComparison.OrdinalIgnoreCase) ||
+            connection.Contains("cannot connect", StringComparison.OrdinalIgnoreCase))
+            throw new IOException(connection);
+        long version = await VersionAsync(endpoint, ct);
+        string model = await Shell(endpoint, ct, "getprop", "ro.product.model");
+        string serial = (await Shell(endpoint, ct, "getprop", "ro.serialno")).Trim();
+        return new(endpoint, model.Split('\n')[0].Trim(), version, serial);
+    }
+
+    private async Task<long> VersionAsync(string endpoint, CancellationToken ct)
     {
         string packages = await Shell(endpoint, ct, "pm", "list", "packages", "--user", "0", "--show-versioncode", UpdateFile.Package);
         var match = Regex.Match(packages, @"(?m)^package:com\.linknlink\.app\.device\.isg[ \t]+versionCode:(\d+)[ \t\r]*$");
@@ -155,9 +173,13 @@ internal sealed class Adb
         IProgress<int> percent, IProgress<string> stage, CancellationToken ct)
     {
         string endpoint = device.Endpoint;
-        if (await VersionAsync(endpoint, ct) >= apk.Version)
+        await using var apkFile = await apk.OpenVerifiedAsync(ct);
+        var live = await IdentifyAsync(endpoint, ct);
+        if (live.Model != device.Model || live.Serial != device.Serial || string.IsNullOrWhiteSpace(live.Model))
+            throw new IOException("设备身份已变化，请重新扫描。");
+        if (live.Version >= apk.Version)
             throw new IOException("设备上的版本已等于或高于升级版本，请重新检查。");
-        string size = new FileInfo(apk.Path).Length.ToString(CultureInfo.InvariantCulture);
+        string size = apkFile.Length.ToString(CultureInfo.InvariantCulture);
         string create = await Shell(endpoint, ct, "pm", "install-create", "-r", "--user", "0", "-S", size);
         var match = Regex.Match(create, @"Success:[^\r\n]*\[(\d+)\]");
         if (!match.Success) throw new IOException(create);
@@ -169,7 +191,6 @@ internal sealed class Adb
             string write = await RunAsync(["-s", endpoint, "shell", "-T", "pm", "install-write", "-S", size, session, "base.apk", "-"],
                 ct, 900, async (stdin, token) =>
                 {
-                    await using var apkFile = File.OpenRead(apk.Path);
                     long sent = 0;
                     var buffer = new byte[131072];
                     long last = 0;
@@ -202,8 +223,13 @@ internal sealed class Adb
         stage.Report("正在验证版本并启动");
         long current = await VersionAsync(endpoint, ct);
         if (current != apk.Version) throw new IOException($"安装后版本为 {current}，预期 {apk.Version}。");
-        string activity = await Shell(endpoint, ct, "cmd", "package", "resolve-activity", "--brief", "--user", "0",
-            "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", UpdateFile.Package);
+        string activity;
+        try
+        {
+            activity = await Shell(endpoint, ct, "cmd", "package", "resolve-activity", "--brief", "--user", "0",
+                "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", UpdateFile.Package);
+        }
+        catch (IOException) { activity = ""; }
         string? component = activity.Split('\n').Select(s => s.Trim())
             .LastOrDefault(s => Regex.IsMatch(s, @"^com\.linknlink\.app\.device\.isg/[.A-Za-z0-9_$]+$"));
         string? warning = null;
@@ -232,7 +258,11 @@ internal sealed class Adb
                 for (int attempt = 0; attempt < 3 && !connected; attempt++)
                 {
                     await Task.Delay(500, ct);
-                    try { connected = (await IdentifyAsync(fixedEndpoint, ct)).Version == apk.Version; }
+                    try
+                    {
+                        var check = await IdentifyAsync(fixedEndpoint, ct);
+                        connected = check.Version == apk.Version && check.Serial == live.Serial && check.Model == live.Model;
+                    }
                     catch (IOException) { }
                 }
                 if (!connected) throw new IOException("无法验证端口 5555。");

@@ -8,7 +8,7 @@ using System.Text.Json;
 
 namespace LinkHubUpdater;
 
-internal sealed record UpdateFile(string Path, long Version, bool Reused)
+internal sealed record UpdateFile(string Path, long Version, bool Reused, string Sha256)
 {
     public const string Package = "com.linknlink.app.device.isg";
     private static readonly Uri Source = new("https://files.bestcon.net.cn/LinkHub/updates/latest.apk");
@@ -43,7 +43,7 @@ internal sealed record UpdateFile(string Path, long Version, bool Reused)
                 using var cachedResponse = await GetAsync(validator, ct).ConfigureAwait(false);
                 if (cachedResponse.StatusCode == HttpStatusCode.NotModified &&
                     cachedResponse.Headers.ETag is { IsWeak: false } confirmed && confirmed.Equals(validator))
-                    return new UpdateFile(path, ReadVersion(path), true);
+                    return new UpdateFile(path, ReadVersion(path), true, localHash!);
                 if (cachedResponse.StatusCode != HttpStatusCode.NotModified)
                     return await SaveResponseAsync(cachedResponse).ConfigureAwait(false);
             }
@@ -81,7 +81,7 @@ internal sealed record UpdateFile(string Path, long Version, bool Reused)
             }
             else
                 TryDelete(stampPath);
-            return new UpdateFile(path, version, reused);
+            return new UpdateFile(path, version, reused, cloudHash);
         }
     }
 
@@ -91,6 +91,19 @@ internal sealed record UpdateFile(string Path, long Version, bool Reused)
         request.Headers.CacheControl = new CacheControlHeaderValue { NoCache = true };
         if (validator is not null) request.Headers.IfNoneMatch.Add(validator);
         return await Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+    }
+
+    public async Task<FileStream> OpenVerifiedAsync(CancellationToken ct)
+    {
+        var input = new FileStream(Path, FileMode.Open, FileAccess.Read, FileShare.Read, 131072, true);
+        try
+        {
+            if (Convert.ToHexString(await SHA256.HashDataAsync(input, ct).ConfigureAwait(false)) != Sha256)
+                throw new InvalidDataException("升级文件已变化，请重新加载。");
+            input.Position = 0;
+            return input;
+        }
+        catch { input.Dispose(); throw; }
     }
 
     private static async Task<string> HashAsync(string path, CancellationToken ct)

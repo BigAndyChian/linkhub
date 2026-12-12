@@ -14,7 +14,7 @@ internal sealed class UpdaterForm : Form
     private readonly Label _versions = new() { AutoSize = true, MaximumSize = new Size(680, 0) };
     private readonly ProgressBar _bar = new() { Dock = DockStyle.Top, Height = 16 };
     private readonly Label _meter = new() { AutoSize = true };
-    private readonly CheckBox _fixedPort = new() { AutoSize = true, Checked = true, Text = "始终开启无线调试功能并锁定端口号 5555" };
+    private readonly CheckBox _fixedPort = new() { AutoSize = true, Checked = true, Text = "升级后切换到 TCP 调试端口 5555" };
     private readonly Label _portNote = new()
     {
         AutoSize = true, ForeColor = SystemColors.GrayText, MaximumSize = new Size(680, 0),
@@ -29,6 +29,8 @@ internal sealed class UpdaterForm : Form
     private readonly Button _next = new() { AutoSize = true, MinimumSize = new Size(108, 34) };
     private readonly Button _secondary = new() { AutoSize = true, MinimumSize = new Size(108, 34) };
     private readonly Button _selectAll = new() { AutoSize = true, MinimumSize = new Size(85, 34), Text = "全选可升级设备" };
+    private readonly Button _pair = new() { AutoSize = true, Text = "无线配对" };
+    private readonly Button _export = new() { AutoSize = true, Text = "导出日志" };
     private readonly Button _guide = new() { AutoSize = true, MinimumSize = new Size(125, 34), Text = "查看图文说明" };
     private readonly System.Windows.Forms.Timer _detectionTimer = new() { Interval = 8_000 };
     private IReadOnlyList<Device> _detected = Array.Empty<Device>();
@@ -42,7 +44,7 @@ internal sealed class UpdaterForm : Form
 
     public UpdaterForm()
     {
-        Text = "LinkHub Updater";
+        Text = $"LinkHub Updater {typeof(UpdaterForm).Assembly.GetName().Version?.ToString(3)}";
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         Font = new Font("Microsoft YaHei UI", 10f);
         ClientSize = new Size(740, 530);
@@ -82,7 +84,33 @@ internal sealed class UpdaterForm : Form
         layout.Controls.Add(progress, 0, 4);
         layout.Controls.Add(_grid, 0, 5);
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, FlowDirection = FlowDirection.RightToLeft };
-        buttons.Controls.AddRange([_next, _secondary, _selectAll, _guide]);
+        buttons.Controls.AddRange([_next, _secondary, _selectAll, _guide, _export, _pair]);
+        _pair.Click += async (_, _) =>
+        {
+            using var dialog = new ConnectionDialog();
+            if (dialog.ShowDialog(this) != DialogResult.OK) return;
+            _pair.Enabled = false;
+            try
+            {
+                await _adb.PairAsync(dialog.Endpoint, dialog.Code, _lifetime.Token);
+                Diagnostics.Record(dialog.Endpoint, "Pairing OK");
+                if (!_closing) MessageBox.Show(this, "配对成功，请等待自动检测。");
+            }
+            catch (Exception)
+            {
+                Diagnostics.Record(dialog.Endpoint, "Pairing failed");
+                if (!_closing) MessageBox.Show(this, "配对失败，请检查配对端口和六位配对码。");
+            }
+            finally { if (!_closing) _pair.Enabled = true; }
+        };
+        _export.Click += (_, _) =>
+        {
+            using var dialog = new SaveFileDialog { FileName = $"LinkHub-{DateTime.Now:yyyyMMdd-HHmmss}.log", Filter = "Log|*.log" };
+            if (dialog.ShowDialog(this) != DialogResult.OK) return;
+            try { File.WriteAllLines(dialog.FileName, Diagnostics.Snapshot()); }
+            catch (Exception ex) { MessageBox.Show(this, ex.Message); }
+        };
+        Diagnostics.Record("Updater", Application.ProductVersion);
         layout.Controls.Add(buttons, 0, 6);
         Controls.Add(layout);
 
@@ -176,7 +204,7 @@ internal sealed class UpdaterForm : Form
         _fixedPort.Visible = _portNote.Visible = _page == 1;
         _connected.Visible = _page <= 1;
         _versions.Visible = _page == 1;
-        _guide.Visible = _page == 0;
+        _guide.Visible = _pair.Visible = _page == 0;
         _download.Visible = _page <= 1;
         _selectAll.Visible = _page == 1;
         _selectAll.Enabled = !_busy;
@@ -212,14 +240,15 @@ internal sealed class UpdaterForm : Form
             _detected = devices;
             _initialConnection = devices.Count switch
             {
-                0 => "○  等待无线调试连接，工具会自动重试",
+                0 => "○  未找到设备，工具将自动重试。首次连接可点击「无线配对」。",
                 1 => $"✓  已连接 {devices[0].Model} · {devices[0].Endpoint}",
                 _ => $"✓  已连接 {devices.Count} 台 LinkHub"
             };
         }
         catch (Exception) when (_closing) { }
-        catch (Exception)
+        catch (Exception ex)
         {
+            Diagnostics.Record("ADB", ex.Message);
             if (_page != 0) return;
             _detected = Array.Empty<Device>();
             _initialConnection = "○  无线调试检测失败，工具会自动重试";
@@ -258,6 +287,7 @@ internal sealed class UpdaterForm : Form
             var apk = await UpdateFile.DownloadAsync(progress, _lifetime.Token);
             if (_closing) return;
             _apk = apk;
+            Diagnostics.Record("APK", $"{apk.Version} SHA256={apk.Sha256}");
             Meter(100, apk.Reused ? "缓存已验证 100%" : "下载 100%");
             _status.Text = apk.Reused
                 ? "本地 APK 与云端一致，已使用缓存。无线调试开启后点击继续。"
@@ -265,6 +295,7 @@ internal sealed class UpdaterForm : Form
         }
         catch (Exception ex) when (!_closing)
         {
+            Diagnostics.Record("APK", ex.Message);
             _status.Text = Short(ex switch
             {
                 UnauthorizedAccessException => "无法写入软件目录下的 Cache。请把整套软件解压到可写目录后重试。",
@@ -296,7 +327,7 @@ internal sealed class UpdaterForm : Form
             if (_closing) return;
             ShowDevices(devices);
         }
-        catch (Exception ex) when (!_closing) { _status.Text = Short(ex.Message); }
+        catch (Exception ex) when (!_closing) { Diagnostics.Record("ADB", ex.Message); _status.Text = Short(ex.Message); }
         catch (Exception) when (_closing) { }
         finally
         {
@@ -315,6 +346,7 @@ internal sealed class UpdaterForm : Form
         _grid.Rows.Clear();
         foreach (var device in devices)
         {
+            Diagnostics.Record(device.Endpoint, $"{device.Model} v{device.Version}");
             bool eligible = apk.Version > device.Version;
             string comparison = eligible ? ">" : apk.Version == device.Version ? "=" : "<";
             int index = _grid.Rows.Add(devices.Count == 1 && eligible, device.Model, device.Endpoint,
@@ -367,6 +399,7 @@ internal sealed class UpdaterForm : Form
                 var stage = new Progress<string>(value =>
                 {
                     activity = value;
+                    Diagnostics.Record(device.Endpoint, value);
                     if (percentages[index] < 100) row.Cells[4].Value = $"{activity} · {percentages[index]}%";
                 });
                 var progress = new Progress<int>(value =>
@@ -395,6 +428,7 @@ internal sealed class UpdaterForm : Form
             }
             finally
             {
+                Diagnostics.Record(((Device)row.Tag!).Endpoint, row.Cells[4].Value?.ToString());
                 percentages[index] = 100;
                 int total = (int)percentages.Average();
                 Meter(total, $"升级 {total}%");
