@@ -1,0 +1,253 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
+using System.Text.RegularExpressions;
+
+namespace LinkHubUpdater;
+
+internal sealed record Device(string Endpoint, string Model, long Version);
+
+internal sealed class Adb
+{
+    private static readonly string Executable = Path.Combine(AppContext.BaseDirectory, "tools", "platform-tools", "adb.exe");
+
+    private static async Task<string> RunAsync(string[] args, CancellationToken cancellation, int seconds = 12,
+        Func<Stream, CancellationToken, Task>? writeInput = null)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        timeout.CancelAfter(TimeSpan.FromSeconds(seconds));
+        var ct = timeout.Token;
+        var info = new ProcessStartInfo(Executable)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            RedirectStandardInput = writeInput is not null,
+            StandardInputEncoding = writeInput is null ? null : new System.Text.UTF8Encoding(false)
+        };
+        foreach (string arg in args) info.ArgumentList.Add(arg);
+        using var child = Process.Start(info) ?? throw new IOException("ADB 无法启动。");
+        using var registration = ct.Register(() =>
+        {
+            try { if (!child.HasExited) child.Kill(); } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { }
+        });
+
+        var stdout = child.StandardOutput.ReadToEndAsync();
+        var stderr = child.StandardError.ReadToEndAsync();
+        IOException? inputError = null;
+        if (writeInput is not null)
+        {
+            try { await writeInput(child.StandardInput.BaseStream, ct).ConfigureAwait(false); }
+            catch (IOException ex) { inputError = ex; }
+            finally { child.StandardInput.Close(); }
+        }
+        try { await child.WaitForExitAsync(ct).ConfigureAwait(false); }
+        catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
+        {
+            throw new IOException("ADB 操作超时，请检查设备连接。");
+        }
+        string output = (await stdout.ConfigureAwait(false) + "\n" + await stderr.ConfigureAwait(false)).Trim();
+        if (child.ExitCode != 0 || inputError is not null)
+            throw new IOException(output.Length == 0 ? "ADB 操作失败。" : output, inputError);
+        return output;
+    }
+
+    private static Task<string> Shell(string endpoint, CancellationToken ct, params string[] args) =>
+        RunAsync(["-s", endpoint, "shell", .. args], ct);
+
+    public async Task<IReadOnlyList<Device>> DiscoverAsync(CancellationToken ct)
+    {
+        var endpoints = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        string listed = await RunAsync(["devices"], ct);
+        foreach (var line in listed.Split('\n'))
+        {
+            var fields = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            if (fields.Length >= 2 && fields[1] == "device" && IPEndPoint.TryParse(fields[0], out var ep)
+                && (ep.AddressFamily == AddressFamily.InterNetwork || fields[0].StartsWith('[')))
+                endpoints.Add(ep.ToString());
+        }
+        string mdns = "";
+        try { mdns = await RunAsync(["mdns", "services"], ct); } catch (IOException) { }
+        foreach (var line in mdns.Split('\n'))
+        {
+            var fields = line.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            if (fields.Length >= 3 && fields[1].TrimEnd('.') is "_adb-tls-connect._tcp" or "_adb._tcp"
+                && IPEndPoint.TryParse(fields[^1], out var ep))
+                endpoints.Add(ep.ToString());
+        }
+        var legacy = new System.Collections.Concurrent.ConcurrentBag<string>();
+        await Parallel.ForEachAsync(LocalV4Range(), new ParallelOptions { MaxDegreeOfParallelism = 48, CancellationToken = ct },
+            async (ip, token) =>
+            {
+                using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
+                limit.CancelAfter(300);
+                using var tcp = new TcpClient(AddressFamily.InterNetwork);
+                try
+                {
+                    await tcp.ConnectAsync(ip, 5555, limit.Token);
+                    legacy.Add($"{ip}:5555");
+                }
+                catch (SocketException) { }
+                catch (OperationCanceledException) when (!token.IsCancellationRequested) { }
+            });
+        endpoints.UnionWith(legacy);
+        var found = new System.Collections.Concurrent.ConcurrentBag<Device>();
+        await Parallel.ForEachAsync(endpoints, new ParallelOptions { MaxDegreeOfParallelism = 6, CancellationToken = ct },
+            async (endpoint, token) =>
+            {
+                try { found.Add(await IdentifyAsync(endpoint, token)); }
+                catch (IOException) { }
+            });
+        return found.GroupBy(d => IPEndPoint.Parse(d.Endpoint).Address)
+            .Select(g => g.OrderBy(d => IPEndPoint.Parse(d.Endpoint).Port == 5555).First())
+            .OrderBy(d => d.Endpoint, StringComparer.Ordinal).ToArray();
+    }
+
+    private static IEnumerable<IPAddress> LocalV4Range()
+    {
+        var hosts = new HashSet<IPAddress>();
+        foreach (var nic in NetworkInterface.GetAllNetworkInterfaces())
+        {
+            if (nic.OperationalStatus != OperationalStatus.Up ||
+                nic.NetworkInterfaceType is not (NetworkInterfaceType.Ethernet or NetworkInterfaceType.Wireless80211))
+                continue;
+            foreach (var info in nic.GetIPProperties().UnicastAddresses)
+            {
+                if (info.Address.AddressFamily != AddressFamily.InterNetwork || info.PrefixLength > 30) continue;
+                var bytes = info.Address.GetAddressBytes();
+                if (bytes[0] == 169 && bytes[1] == 254) continue;
+                uint own = System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(bytes);
+                int prefix = Math.Max(info.PrefixLength, 24);
+                uint mask = uint.MaxValue << (32 - prefix);
+                uint network = own & mask;
+                uint broadcast = network | ~mask;
+                for (uint host = network + 1; host < broadcast; ++host)
+                {
+                    if (host == own) continue;
+                    hosts.Add(new IPAddress(new byte[] { (byte)(host >> 24), (byte)(host >> 16), (byte)(host >> 8), (byte)host }));
+                }
+            }
+        }
+        return hosts;
+    }
+
+    private static async Task<Device> IdentifyAsync(string endpoint, CancellationToken ct)
+    {
+        await RunAsync(["connect", endpoint], ct, 8);
+        long version = await VersionAsync(endpoint, ct);
+        string model = await Shell(endpoint, ct, "getprop", "ro.product.model");
+        return new(endpoint, model.Split('\n')[0].Trim(), version);
+    }
+
+    public static async Task<long> VersionAsync(string endpoint, CancellationToken ct)
+    {
+        string packages = await Shell(endpoint, ct, "pm", "list", "packages", "--user", "0", "--show-versioncode", UpdateFile.Package);
+        var match = Regex.Match(packages, @"(?m)^package:com\.linknlink\.app\.device\.isg[ \t]+versionCode:(\d+)[ \t\r]*$");
+        if (!match.Success || !long.TryParse(match.Groups[1].Value, out long version))
+            throw new IOException("无法读取这台设备上 LinkHub App 的版本。");
+        return version;
+    }
+
+    public async Task<string?> UpgradeAsync(Device device, UpdateFile apk, bool fixedPort,
+        IProgress<int> percent, IProgress<string> stage, CancellationToken ct)
+    {
+        string endpoint = device.Endpoint;
+        if (await VersionAsync(endpoint, ct) >= apk.Version)
+            throw new IOException("设备上的版本已等于或高于升级版本，请重新检查。");
+        string size = new FileInfo(apk.Path).Length.ToString(CultureInfo.InvariantCulture);
+        string create = await Shell(endpoint, ct, "pm", "install-create", "-r", "--user", "0", "-S", size);
+        var match = Regex.Match(create, @"Success:[^\r\n]*\[(\d+)\]");
+        if (!match.Success) throw new IOException(create);
+        string session = match.Groups[1].Value;
+        bool committed = false;
+        try
+        {
+            stage.Report("正在发送升级文件");
+            string write = await RunAsync(["-s", endpoint, "shell", "-T", "pm", "install-write", "-S", size, session, "base.apk", "-"],
+                ct, 900, async (stdin, token) =>
+                {
+                    await using var apkFile = File.OpenRead(apk.Path);
+                    long sent = 0;
+                    var buffer = new byte[131072];
+                    long last = 0;
+                    int read;
+                    while ((read = await apkFile.ReadAsync(buffer.AsMemory(), token)) > 0)
+                    {
+                        await stdin.WriteAsync(buffer.AsMemory(0, read), token);
+                        sent += read;
+                        long tick = Environment.TickCount64;
+                        if (tick - last >= 150)
+                        {
+                            last = tick;
+                            percent.Report((int)(sent * 95.0 / apkFile.Length));
+                        }
+                    }
+                });
+            RequireSuccess(write);
+            percent.Report(95);
+            stage.Report("Android 正在安装");
+            RequireSuccess(await RunAsync(["-s", endpoint, "shell", "pm", "install-commit", session], ct, 180));
+            committed = true;
+        }
+        finally
+        {
+            if (!committed)
+                try { await Shell(endpoint, CancellationToken.None, "pm", "install-abandon", session); } catch (IOException) { }
+        }
+
+        percent.Report(98);
+        stage.Report("正在验证版本并启动");
+        long current = await VersionAsync(endpoint, ct);
+        if (current != apk.Version) throw new IOException($"安装后版本为 {current}，预期 {apk.Version}。");
+        string activity = await Shell(endpoint, ct, "cmd", "package", "resolve-activity", "--brief", "--user", "0",
+            "-a", "android.intent.action.MAIN", "-c", "android.intent.category.LAUNCHER", UpdateFile.Package);
+        string? component = activity.Split('\n').Select(s => s.Trim())
+            .LastOrDefault(s => Regex.IsMatch(s, @"^com\.linknlink\.app\.device\.isg/[.A-Za-z0-9_$]+$"));
+        string? warning = null;
+        if (component is null)
+            warning = "已验证新版本，但找不到 App 启动入口。";
+        else
+        {
+            try
+            {
+                string launch = await Shell(endpoint, ct, "am", "start", "-W", "--user", "0", "-n", "'" + component + "'");
+                if (!Regex.IsMatch(launch, @"(?m)^Status: ok\s*$"))
+                    warning = "已验证新版本，但设备未确认 App 已启动。";
+            }
+            catch (IOException) { warning = "已验证新版本，但启动 App 失败。"; }
+        }
+
+        if (fixedPort && IPEndPoint.Parse(endpoint).Port != 5555)
+        {
+            stage.Report("正在配置并验证端口 5555");
+            try
+            {
+                var currentEndpoint = IPEndPoint.Parse(endpoint);
+                string fixedEndpoint = new IPEndPoint(currentEndpoint.Address, 5555).ToString();
+                await RunAsync(["-s", endpoint, "tcpip", "5555"], ct);
+                bool connected = false;
+                for (int attempt = 0; attempt < 3 && !connected; attempt++)
+                {
+                    await Task.Delay(500, ct);
+                    try { connected = (await IdentifyAsync(fixedEndpoint, ct)).Version == apk.Version; }
+                    catch (IOException) { }
+                }
+                if (!connected) throw new IOException("无法验证端口 5555。");
+            }
+            catch (IOException)
+            {
+                warning = string.Join(" ", new[] { warning, "已升级，端口 5555 配置未验证。" }.Where(s => s is not null));
+            }
+        }
+        percent.Report(100);
+        return warning;
+    }
+
+    private static void RequireSuccess(string output)
+    {
+        if (!Regex.IsMatch(output, @"(?m)^Success(?:\s|$)")) throw new IOException(output);
+    }
+}
