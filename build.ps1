@@ -1,0 +1,26 @@
+param([switch]$Publish, [switch]$Test)
+$ErrorActionPreference = 'Stop'
+Push-Location $PSScriptRoot
+try {
+    $exe = "$env:LOCALAPPDATA\LinkHubUpdater\dotnet\dotnet.exe"
+    if (!(Test-Path $exe)) { $exe = (Get-Command dotnet.exe).Source }
+    $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
+    function Invoke-SdkCommand {
+        & $exe @args
+        if ($LASTEXITCODE) { throw "dotnet failed ($LASTEXITCODE)" }
+    }
+    $project = "LinkHubUpdater.csproj"
+    Invoke-SdkCommand build $project -c Release
+    if ($Test) { Invoke-SdkCommand run --project tests/Checks.csproj -c Release }
+    if ($Publish) {
+        $version = ([xml](Get-Content $project -Raw)).Project.PropertyGroup.Version
+        $name = "LinkHubUpdater-$version-win-x64"
+        $stage = "obj/stage/$([Guid]::NewGuid())/$name"
+        $zip = "dist/$name.zip"
+        if (Test-Path $zip) { throw "$zip already exists" }
+        Invoke-SdkCommand publish $project --no-build -c Release -o $stage -p:CopyOutputSymbolsToPublishDirectory=false
+        New-Item -ItemType Directory -Force dist | Out-Null
+        [IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path $stage).Path, (Join-Path $PSScriptRoot $zip), [IO.Compression.CompressionLevel]::Optimal, $true)
+        Get-FileHash $zip
+    }
+} finally { Pop-Location }
