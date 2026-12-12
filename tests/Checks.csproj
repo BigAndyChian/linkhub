@@ -4,9 +4,11 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <RootNamespace>LinkHubUpdater</RootNamespace>
     <UseWindowsForms>true</UseWindowsForms>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="../Adb.cs;../Diagnostics.cs;../UpdateFile.cs" />
+    <EmbeddedResource Include="../Assets/Setup/*.png" Link="Assets/Setup/%(Filename)%(Extension)" />
+    <Compile Include="../UpdaterForm.cs;../ConnectionDialog.cs;../SetupGuide.cs;../UiText.cs;../Adb.cs;../Diagnostics.cs;../UpdateFile.cs" />
   </ItemGroup>
 </Project>

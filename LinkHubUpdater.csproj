@@ -9,7 +9,7 @@
     <ApplicationIcon>Assets/LinkHub.ico</ApplicationIcon>
     <Product>LinkHub Updater</Product>
     <Company>LinknLink</Company>
-    <Version>1.3.0</Version>
+    <Version>1.4.0</Version>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
     <SatelliteResourceLanguages>en;zh-Hans</SatelliteResourceLanguages>

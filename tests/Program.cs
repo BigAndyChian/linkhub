@@ -13,10 +13,76 @@ async Task Reject<T>(Func<Task> action, string name) where T : Exception
     catch (T) { Check(true, name); return; }
     throw new Exception("Did not reject " + name);
 }
+Exception? failure = null;
+var thread = new Thread(() =>
+{
+    try
+    {
+        foreach (var locale in new[] { "zh-CN", "en-US" })
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = new(locale);
+            var zh = locale == "zh-CN";
+            // Never show the form. The Shown event starts live discovery.
+            using var main = new UpdaterForm();
+            using var guide = new SetupGuide();
+            using var pair = new ConnectionDialog();
+            using var direct = new ConnectionDialog(false);
+            Check(guide.Text == (zh ? "开启无线调试" : "Wireless debugging"), locale + " embedded guide");
+            Check(pair.Text == (zh ? "无线配对" : "Pair") && direct.Text == (zh ? "手动连接" : "Connect"),
+                locale + " connection dialogs");
+            var layout = main.Controls.OfType<TableLayoutPanel>().Single();
+            var buttons = layout.Controls.OfType<FlowLayoutPanel>().Single();
+            Check(buttons.Controls.OfType<Button>().Any(b => b.Text == (zh ? "本地 APK" : "Local APK")),
+                locale + " local APK button");
+        }
+    }
+    catch (Exception ex) { failure = ex; }
+});
+thread.SetApartmentState(ApartmentState.STA);
+thread.Start();
+thread.Join();
+if (failure != null) throw failure;
 var bytes = "fixture"u8.ToArray();
 var path = Path.GetTempFileName();
 try
 {
+    string CreateFixture(string package)
+    {
+        string apk = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+        using var zip = System.IO.Compression.ZipFile.Open(apk, System.IO.Compression.ZipArchiveMode.Create);
+        using var writer = new BinaryWriter(zip.CreateEntry("AndroidManifest.xml").Open());
+        string[] strings = ["manifest", "package", package, "http://schemas.android.com/apk/res/android", "versionCode"];
+        using var data = new MemoryStream();
+        var offsets = new List<int>();
+        foreach (var s in strings)
+        {
+            offsets.Add((int)data.Length);
+            data.WriteByte((byte)s.Length);
+            data.WriteByte((byte)s.Length);
+            data.Write(System.Text.Encoding.UTF8.GetBytes(s));
+            data.WriteByte(0);
+        }
+        while (data.Length%4 != 0) data.WriteByte(0);
+        int start = 28 + strings.Length * 4;
+        int pool = start + (int)data.Length;
+        void Words(params int[] values) { foreach (var v in values) writer.Write(v); }
+        Words(0x80003, 8 + pool + 76, 0x1c0001, pool, strings.Length, 0, 256, start, 0);
+        Words(offsets.ToArray());
+        writer.Write(data.ToArray());
+        Words(0x100102, 76, 1, -1, -1, 0, 0x140014, 2, 0);
+        Words(-1, 1, 2, 0x03000008, 2, 3, 4, -1, 0x10000008, 1234);
+        return apk;
+    }
+    var valid = CreateFixture(UpdateFile.Package);
+    var wrong = CreateFixture("invalid.package");
+    try
+    {
+        var parsed = await UpdateFile.LoadLocalAsync(valid, default);
+        Check(parsed.Version == 1234 && parsed.Sha256.Length == 64, "offline binary manifest and SHA256");
+        await Reject<InvalidDataException>(()=> UpdateFile.LoadLocalAsync(wrong,default), "wrong package");
+        await Reject<InvalidDataException>(()=> UpdateFile.LoadLocalAsync(path,default), "broken ZIP");
+    }
+    finally { File.Delete(valid); File.Delete(wrong); }
     File.WriteAllBytes(path, bytes);
     var file = new UpdateFile(path, 11, false, Convert.ToHexString(SHA256.HashData(bytes)));
     var device = new Device("192.0.2.1:1111", "LinkHub", 10, "S");
@@ -34,7 +100,7 @@ try
             return $"package:{UpdateFile.Package}{(mode == "other" ? ".other" : "")} versionCode:{code}";
         }
         if (cmd.Contains("ro.product.model")) return mode == "changed" ? "Other" : "LinkHub";
-        if (cmd.Contains("ro.serialno")) return "S";
+        if (cmd.Contains("ro.serialno")) return mode == "serial" ? "S2" : "S";
         if (cmd.Contains("install-create")) return "Success: created install session [42]";
         if (cmd.Contains("install-write"))
         {
@@ -50,7 +116,7 @@ try
     Task<string?> Install() => adb.UpgradeAsync(device, file, true, new Progress<int>(), new Progress<string>(), default);
     Check(await Install() == null && calls.Any(x=>x.Contains("tcpip 5555")), "installation, launch, verification and port");
     Check(bytes.SequenceEqual(sink.ToArray()), "byte-exact transfer");
-    foreach (string scenario in new[] {"equal","higher","changed","other","stale","write","commit"})
+    foreach (string scenario in new[] {"equal","higher","changed","serial","other","stale","write","commit"})
     {
         mode = scenario;
         calls.Clear();

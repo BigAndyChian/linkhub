@@ -13,7 +13,7 @@ internal static class Program
         {
             if (!instance.WaitOne(0))
             {
-                MessageBox.Show("这个目录中的 LinkHub Updater 已在运行。", "LinkHub Updater");
+                MessageBox.Show(L("这个目录中的 LinkHub Updater 已在运行。", "LinkHub Updater is already running in this folder."), "LinkHub Updater");
                 return;
             }
         }

@@ -59,10 +59,10 @@ internal sealed record UpdateFile(string Path, long Version, bool Reused, string
         async Task<UpdateFile> SaveResponseAsync(HttpResponseMessage response)
         {
             if (response.StatusCode == HttpStatusCode.NotFound)
-                throw new IOException("服务器暂未提供 latest.apk（HTTP 404）。请稍后重试。");
+                throw new IOException(L("服务器暂未提供 latest.apk（HTTP 404）。请稍后重试。", "latest.apk is unavailable (HTTP 404). Try later."));
             response.EnsureSuccessStatusCode();
             if (response.StatusCode != HttpStatusCode.OK)
-                throw new IOException($"服务器返回了非完整下载响应（HTTP {(int)response.StatusCode}）。");
+                throw new IOException(L($"服务器返回了非完整下载响应（HTTP {(int)response.StatusCode}）。", $"Incomplete download (HTTP {(int)response.StatusCode})."));
             long? size = response.Content.Headers.ContentLength;
             await using (var input = await response.Content.ReadAsStreamAsync(ct).ConfigureAwait(false))
             await using (var output = new FileStream(partial, FileMode.CreateNew, FileAccess.Write, FileShare.None, 131072, true))
@@ -93,13 +93,20 @@ internal sealed record UpdateFile(string Path, long Version, bool Reused, string
         return await Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
     }
 
+    public static async Task<UpdateFile> LoadLocalAsync(string path, CancellationToken ct)
+    {
+        using var guard = File.OpenRead(path);
+        long version = await Task.Run(() => ReadVersion(path), ct).ConfigureAwait(false);
+        return new UpdateFile(path, version, false, await HashAsync(path, ct).ConfigureAwait(false));
+    }
+
     public async Task<FileStream> OpenVerifiedAsync(CancellationToken ct)
     {
         var input = new FileStream(Path, FileMode.Open, FileAccess.Read, FileShare.Read, 131072, true);
         try
         {
             if (Convert.ToHexString(await SHA256.HashDataAsync(input, ct).ConfigureAwait(false)) != Sha256)
-                throw new InvalidDataException("升级文件已变化，请重新加载。");
+                throw new InvalidDataException(L("升级文件已变化，请重新加载。", "The APK has changed. Reload it before updating."));
             input.Position = 0;
             return input;
         }
@@ -129,7 +136,7 @@ internal sealed record UpdateFile(string Path, long Version, bool Reused, string
         using var archive = ZipFile.OpenRead(path);
         var entry = archive.GetEntry("AndroidManifest.xml");
         if (entry is null || entry.Length is < 8 or > 4_000_000)
-            throw new InvalidDataException("升级文件缺少有效的 AndroidManifest.xml。");
+            throw new InvalidDataException(L("升级文件缺少有效的 AndroidManifest.xml。", "Missing or invalid AndroidManifest.xml."));
         byte[] bytes = new byte[(int)entry.Length];
         using (var stream = entry.Open()) stream.ReadExactly(bytes);
 
@@ -149,7 +156,7 @@ internal sealed record UpdateFile(string Path, long Version, bool Reused, string
             if (index >= count) return null;
             if (strings.TryGetValue(index, out var cached)) return cached;
             int p = checked(start + (int)U32(checked(offsets + (int)index * 4)));
-            if (p < start || p >= poolEnd) throw new InvalidDataException("APK 字符串池无效。");
+            if (p < start || p >= poolEnd) throw new InvalidDataException(L("APK 字符串池无效。", "Invalid APK string pool."));
             int length;
             if (utf8)
             {
@@ -167,17 +174,17 @@ internal sealed record UpdateFile(string Path, long Version, bool Reused, string
                 }
                 length = checked(length * 2);
             }
-            if ((long)p + length > poolEnd) throw new InvalidDataException("APK 字符串长度无效。");
+            if ((long)p + length > poolEnd) throw new InvalidDataException(L("APK 字符串长度无效。", "Invalid APK string length."));
             return strings[index] = (utf8 ? Encoding.UTF8 : Encoding.Unicode).GetString(bytes, p, length);
         }
 
         if (U16(0) != 3 || U16(2) < 8 || U32(4) != bytes.Length)
-            throw new InvalidDataException("APK 清单格式无效。");
+            throw new InvalidDataException(L("APK 清单格式无效。", "Invalid APK manifest format."));
         for (int p = U16(2); p + 8 <= bytes.Length;)
         {
             int header = U16(p + 2), size = checked((int)U32(p + 4));
             if (header < 8 || size < header || (long)p + size > bytes.Length)
-                throw new InvalidDataException("APK 清单结构无效。");
+                throw new InvalidDataException(L("APK 清单结构无效。", "Invalid APK manifest structure."));
             if (U16(p) == 1 && header >= 28)
             {
                 pool = p;
@@ -187,14 +194,14 @@ internal sealed record UpdateFile(string Path, long Version, bool Reused, string
                 offsets = p + header;
                 start = checked(pool + (int)U32(p + 20));
                 if (start < offsets || start > poolEnd || offsets + 4L * count > start)
-                    throw new InvalidDataException("APK 字符串池结构无效。");
+                    throw new InvalidDataException(L("APK 字符串池结构无效。", "Invalid APK string pool structure."));
                 strings.Clear();
             }
             if (pool != 0 && U16(p) == 0x0102 && size >= 36 && Get(U32(p + 20)) == "manifest")
             {
                 int first = p + 16 + U16(p + 24), stride = U16(p + 26), attributes = U16(p + 28);
                 if (first < p + 36 || stride < 20 || first + (long)stride * attributes > p + size)
-                    throw new InvalidDataException("APK 清单属性无效。");
+                    throw new InvalidDataException(L("APK 清单属性无效。", "Invalid APK manifest attributes."));
                 string? package = null;
                 uint? minor = null;
                 uint major = 0;
@@ -209,13 +216,13 @@ internal sealed record UpdateFile(string Path, long Version, bool Reused, string
                     if (name == "versionCode") minor = data;
                     if (name == "versionCodeMajor") major = data;
                 }
-                if (package != Package) throw new InvalidDataException("下载的 APK 包名不是 LinkHub App。");
+                if (package != Package) throw new InvalidDataException(L("下载的 APK 包名不是 LinkHub App。", "The APK package name does not match LinkHub App."));
                 if (minor is null || major > int.MaxValue) break;
                 return ((long)major << 32) | minor.Value;
             }
             p += size;
         }
-        throw new InvalidDataException("无法从升级 APK 读取 versionCode。");
+        throw new InvalidDataException(L("无法从升级 APK 读取 versionCode。", "Cannot read the APK versionCode."));
     }
 }
 
@@ -239,7 +246,7 @@ internal readonly record struct Transfer(long Bytes, long? Total)
                 progress.Report(new(received, size));
             }
         }
-        if (size is not null && received != size) throw new IOException("收到的文件长度与预期不符。");
+        if (size is not null && received != size) throw new IOException(L("收到的文件长度与预期不符。", "Downloaded file length does not match the expected size."));
         progress.Report(new(received, size));
     }
 }

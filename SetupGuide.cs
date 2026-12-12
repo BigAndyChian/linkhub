@@ -8,7 +8,7 @@ internal sealed class SetupGuide : Form
 
     public SetupGuide()
     {
-        Text = "开启无线调试";
+        Text = L("开启无线调试", "Wireless debugging");
         StartPosition = FormStartPosition.CenterParent;
         ClientSize = new Size(825, 590);
         MinimumSize = new Size(565, 435);
@@ -17,14 +17,14 @@ internal sealed class SetupGuide : Form
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         var tabs = new TabControl { Dock = DockStyle.Fill };
-        tabs.TabPages.Add(CreateStep("1. 开启开发者选项",
-            "设置 → 关于平板电脑（About tablet）。向下找到「版本号（Version number / Build number）」，连续点按 7 次。",
+        tabs.TabPages.Add(CreateStep(L("1. 开启开发者选项", "1. Enable developer options"),
+            L("设置 → 关于平板电脑（About tablet）。向下找到「版本号（Version number / Build number）」，连续点按 7 次。", "Open Settings → About tablet. Tap Version number or Build number seven times."),
             "about-version.png"));
-        tabs.TabPages.Add(CreateStep("2. 开启无线调试",
-            "设置 → 系统 → 开发者选项（Developer options）。找到「无线调试（Wireless debugging）」并开启。",
+        tabs.TabPages.Add(CreateStep(L("2. 开启无线调试", "2. Enable wireless debugging"),
+            L("设置 → 系统 → 开发者选项（Developer options）。找到「无线调试（Wireless debugging）」并开启。", "Open Settings → System → Developer options and turn on Wireless debugging."),
             "wireless-debugging.png"));
         layout.Controls.Add(tabs, 0, 0);
-        var done = new Button { Text = "关闭说明", AutoSize = true, Anchor = AnchorStyles.Right, DialogResult = DialogResult.OK };
+        var done = new Button { Text = L("关闭说明", "Close"), AutoSize = true, Anchor = AnchorStyles.Right, DialogResult = DialogResult.OK };
         layout.Controls.Add(done, 0, 1);
         CancelButton = done;
         Controls.Add(layout);
@@ -41,7 +41,7 @@ internal sealed class SetupGuide : Form
             Text = instructions, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft
         }, 0, 0);
         using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("LinkHubUpdater.Assets.Setup." + imageFile)
-            ?? throw new InvalidOperationException("缺少设备设置截图。");
+            ?? throw new InvalidOperationException(L("缺少设备设置截图。", "Setup screenshot missing."));
         using var bitmap = Image.FromStream(stream);
         var image = new Bitmap(bitmap);
         _images.Add(image);

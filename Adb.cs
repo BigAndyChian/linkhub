@@ -34,7 +34,7 @@ internal sealed class Adb
             StandardInputEncoding = writeInput is null ? null : new System.Text.UTF8Encoding(false)
         };
         foreach (string arg in args) info.ArgumentList.Add(arg);
-        using var child = Process.Start(info) ?? throw new IOException("ADB 无法启动。");
+        using var child = Process.Start(info) ?? throw new IOException(L("ADB 无法启动。", "Could not start ADB."));
         using var registration = ct.Register(() =>
         {
             try { if (!child.HasExited) child.Kill(); } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { }
@@ -52,11 +52,11 @@ internal sealed class Adb
         try { await child.WaitForExitAsync(ct).ConfigureAwait(false); }
         catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
         {
-            throw new IOException("ADB 操作超时，请检查设备连接。");
+            throw new IOException(L("ADB 操作超时，请检查设备连接。", "ADB timed out. Check the device connection."));
         }
         string output = (await stdout.ConfigureAwait(false) + "\n" + await stderr.ConfigureAwait(false)).Trim();
         if (child.ExitCode != 0 || inputError is not null)
-            throw new IOException(output.Length == 0 ? "ADB 操作失败。" : output, inputError);
+            throw new IOException(output.Length == 0 ? L("ADB 操作失败。", "ADB command failed.") : output, inputError);
         return output;
     }
 
@@ -141,11 +141,11 @@ internal sealed class Adb
 
     public async Task PairAsync(string endpoint, string code, CancellationToken ct)
     {
-        if (!Regex.IsMatch(code, @"\A[0-9]{6}\z")) throw new ArgumentException("请输入六位配对码。");
+        if (!Regex.IsMatch(code, @"\A[0-9]{6}\z")) throw new ArgumentException(L("请输入六位配对码。", "Enter the six-digit pairing code."));
         string result = await RunAsync(["pair", endpoint], ct, 30, async (stream, token) =>
             await stream.WriteAsync(System.Text.Encoding.ASCII.GetBytes(code + "\n"), token));
         if (!result.Contains("Successfully paired", StringComparison.OrdinalIgnoreCase))
-            throw new IOException("配对失败，请重新检查配对端口和配对码。");
+            throw new IOException(L("配对失败，请重新检查配对端口和配对码。", "Pairing failed. Check the pairing port and code."));
     }
 
     internal async Task<Device> IdentifyAsync(string endpoint, CancellationToken ct)
@@ -165,7 +165,7 @@ internal sealed class Adb
         string packages = await Shell(endpoint, ct, "pm", "list", "packages", "--user", "0", "--show-versioncode", UpdateFile.Package);
         var match = Regex.Match(packages, @"(?m)^package:com\.linknlink\.app\.device\.isg[ \t]+versionCode:(\d+)[ \t\r]*$");
         if (!match.Success || !long.TryParse(match.Groups[1].Value, out long version))
-            throw new IOException("无法读取这台设备上 LinkHub App 的版本。");
+            throw new IOException(L("无法读取这台设备上 LinkHub App 的版本。", "Cannot read the installed LinkHub App version."));
         return version;
     }
 
@@ -175,10 +175,12 @@ internal sealed class Adb
         string endpoint = device.Endpoint;
         await using var apkFile = await apk.OpenVerifiedAsync(ct);
         var live = await IdentifyAsync(endpoint, ct);
+        if (string.IsNullOrWhiteSpace(live.Serial) || live.Serial == "unknown")
+            Diagnostics.Record(endpoint, L("无法确认序列号，仅核对型号和应用版本。", "Serial unavailable. Checking model and app version only."));
         if (live.Model != device.Model || live.Serial != device.Serial || string.IsNullOrWhiteSpace(live.Model))
-            throw new IOException("设备身份已变化，请重新扫描。");
+            throw new IOException(L("设备身份已变化，请重新扫描。", "Device identity changed. Rescan before updating."));
         if (live.Version >= apk.Version)
-            throw new IOException("设备上的版本已等于或高于升级版本，请重新检查。");
+            throw new IOException(L("设备上的版本已等于或高于升级版本，请重新检查。", "The installed version is equal to or newer than the APK. Rescan before updating."));
         string size = apkFile.Length.ToString(CultureInfo.InvariantCulture);
         string create = await Shell(endpoint, ct, "pm", "install-create", "-r", "--user", "0", "-S", size);
         var match = Regex.Match(create, @"Success:[^\r\n]*\[(\d+)\]");
@@ -187,7 +189,7 @@ internal sealed class Adb
         bool committed = false;
         try
         {
-            stage.Report("正在发送升级文件");
+            stage.Report(L("正在发送升级文件", "Sending APK"));
             string write = await RunAsync(["-s", endpoint, "shell", "-T", "pm", "install-write", "-S", size, session, "base.apk", "-"],
                 ct, 900, async (stdin, token) =>
                 {
@@ -209,7 +211,7 @@ internal sealed class Adb
                 });
             RequireSuccess(write);
             percent.Report(95);
-            stage.Report("Android 正在安装");
+            stage.Report(L("Android 正在安装", "Installing on Android"));
             RequireSuccess(await RunAsync(["-s", endpoint, "shell", "pm", "install-commit", session], ct, 180));
             committed = true;
         }
@@ -220,9 +222,9 @@ internal sealed class Adb
         }
 
         percent.Report(98);
-        stage.Report("正在验证版本并启动");
+        stage.Report(L("正在验证版本并启动", "Verifying version and launching"));
         long current = await VersionAsync(endpoint, ct);
-        if (current != apk.Version) throw new IOException($"安装后版本为 {current}，预期 {apk.Version}。");
+        if (current != apk.Version) throw new IOException(L($"安装后版本为 {current}，预期 {apk.Version}。", $"Installed version {current}, expected {apk.Version}."));
         string activity;
         try
         {
@@ -234,21 +236,21 @@ internal sealed class Adb
             .LastOrDefault(s => Regex.IsMatch(s, @"^com\.linknlink\.app\.device\.isg/[.A-Za-z0-9_$]+$"));
         string? warning = null;
         if (component is null)
-            warning = "已验证新版本，但找不到 App 启动入口。";
+            warning = L("已验证新版本，但找不到 App 启动入口。", "Verified, but the app launcher was not found.");
         else
         {
             try
             {
                 string launch = await Shell(endpoint, ct, "am", "start", "-W", "--user", "0", "-n", "'" + component + "'");
                 if (!Regex.IsMatch(launch, @"(?m)^Status: ok\s*$"))
-                    warning = "已验证新版本，但设备未确认 App 已启动。";
+                    warning = L("已验证新版本，但设备未确认 App 已启动。", "Verified, but the device did not confirm launch.");
             }
-            catch (IOException) { warning = "已验证新版本，但启动 App 失败。"; }
+            catch (IOException) { warning = L("已验证新版本，但启动 App 失败。", "Verified, but the app failed to launch."); }
         }
 
         if (fixedPort && IPEndPoint.Parse(endpoint).Port != 5555)
         {
-            stage.Report("正在配置并验证端口 5555");
+            stage.Report(L("正在配置并验证端口 5555", "Configuring and verifying port 5555"));
             try
             {
                 var currentEndpoint = IPEndPoint.Parse(endpoint);
@@ -265,11 +267,11 @@ internal sealed class Adb
                     }
                     catch (IOException) { }
                 }
-                if (!connected) throw new IOException("无法验证端口 5555。");
+                if (!connected) throw new IOException(L("无法验证端口 5555。", "Cannot verify port 5555."));
             }
             catch (IOException)
             {
-                warning = string.Join(" ", new[] { warning, "已升级，端口 5555 配置未验证。" }.Where(s => s is not null));
+                warning = string.Join(" ", new[] { warning, L("已升级，端口 5555 配置未验证。", "Updated, but port 5555 could not be verified.") }.Where(s => s is not null));
             }
         }
         percent.Report(100);
