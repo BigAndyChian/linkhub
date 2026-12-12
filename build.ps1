@@ -18,7 +18,7 @@ try {
         $stage = "obj/stage/$([Guid]::NewGuid())/$name"
         $zip = "dist/$name.zip"
         if (Test-Path $zip) { throw "$zip already exists" }
-        Invoke-SdkCommand publish $project --no-build -c Release -o $stage -p:CopyOutputSymbolsToPublishDirectory=false
+        Invoke-SdkCommand publish $project --no-build -c Release -o $stage '-p:CopyOutputSymbolsToPublishDirectory=false'
         New-Item -ItemType Directory -Force dist | Out-Null
         [IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path $stage).Path, (Join-Path $PSScriptRoot $zip), [IO.Compression.CompressionLevel]::Optimal, $true)
         Get-FileHash $zip
