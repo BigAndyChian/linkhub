@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace LinkHubUpdater;
 
-internal sealed class UpdaterForm : Form
+internal sealed partial class UpdaterForm : Form
 {
     private readonly Adb _adb = new();
     private readonly CancellationTokenSource _lifetime = new();
@@ -22,16 +22,18 @@ internal sealed class UpdaterForm : Form
     };
     private readonly WorkflowStepper _stepper = new() { Dock = DockStyle.Fill };
     private readonly SurfacePanel _summaryCard = new() { Dock = DockStyle.Fill, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Margin = new Padding(0, 0, 0, 12) };
-    private readonly SurfacePanel _deviceCard = new() { Dock = DockStyle.Fill, Padding = new Padding(1), Margin = new Padding(0) };
+    private readonly SurfacePanel _deviceCard = new() { Dock = DockStyle.Fill, Padding = new Padding(6, 10, 6, 10), Margin = new Padding(0) };
     private readonly Label _languageLabel = new() { AutoSize = true, Margin = new Padding(0, 7, 4, 0) };
     private readonly ComboBox _language = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200, Margin = new Padding(0, 1, 2, 0) };
+    private static string CleanLabel => L("全新安装（卸载旧版并删除应用数据）", "Clean install (uninstall and delete app data)");
+    private readonly CheckBox _clean = new() { AutoSize = true, Text = CleanLabel, ForeColor = Color.FromArgb(158, 61, 29), Margin = new Padding(3, 8, 3, 2) };
     private readonly CheckBox _fixedPort = new() { AutoSize = true, Checked = true, Text = L("升级后切换到 TCP 调试端口 5555", "Switch to TCP debugging on port 5555 after updating") };
     private readonly Label _portNote = new()
     {
         AutoSize = true, ForeColor = SystemColors.GrayText, MaximumSize = new Size(680, 0),
         Text = L("启用 5555 会使用传统 TCP 调试。重启后是否保持开启由设备固件决定。", "Port 5555 uses legacy TCP debugging. Persistence after a reboot depends on the firmware.")
     };
-    private readonly DataGridView _grid = new()
+    private readonly DeviceGrid _grid = new()
     {
         Dock = DockStyle.Fill, BackgroundColor = Color.White, RowHeadersVisible = false,
         AllowUserToAddRows = false, AllowUserToDeleteRows = false, AllowUserToResizeRows = false,
@@ -62,8 +64,11 @@ internal sealed class UpdaterForm : Form
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         if (Icon is not null) _brandIcon.Image = Icon.ToBitmap();
         Font = UiTheme.CreateBodyFont(10f);
-        ClientSize = new Size(920, 680);
-        MinimumSize = new Size(820, 620);
+        ClientSize = new Size(1000, 744);
+        AutoScroll = true;
+        DoubleBuffered = true;
+        AutoScaleDimensions = new SizeF(96, 96);
+        AutoScaleMode = AutoScaleMode.Dpi;
         StartPosition = FormStartPosition.CenterScreen;
         BackColor = UiTheme.Canvas;
         ForeColor = UiTheme.Text;
@@ -81,7 +86,7 @@ internal sealed class UpdaterForm : Form
         _title.Margin = new Padding(0, 1, 10, 0);
         _versionBadge.Margin = new Padding(4, 10, 0, 0);
 
-        _grid.Columns.Add(new DataGridViewCheckBoxColumn { HeaderText = L("选择", "Select"), FillWeight = 35, SortMode = DataGridViewColumnSortMode.NotSortable });
+        _grid.Columns.Add(new DataGridViewCheckBoxColumn { HeaderText = L("选择", "Select"), FillWeight = 54, SortMode = DataGridViewColumnSortMode.NotSortable });
         foreach (var (name, weight) in new[] { ("LinkHub", 70), (L("IP 和端口", "IP and port"), 115), (L("版本比对", "Versions"), 116), (L("状态", "Status"), 185) })
             _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = name, FillWeight = weight, ReadOnly = true, SortMode = DataGridViewColumnSortMode.NotSortable });
         _grid.EnableHeadersVisualStyles = false;
@@ -91,7 +96,7 @@ internal sealed class UpdaterForm : Form
         _grid.ColumnHeadersHeight = 42;
         _grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
         _grid.RowTemplate.Height = 46;
-        _grid.RowTemplate.DefaultCellStyle.Padding = new Padding(10, 6, 10, 6);
+        _grid.RowTemplate.DefaultCellStyle.Padding = new Padding(6, 4, 6, 4);
         _grid.BackgroundColor = Color.White;
         _grid.GridColor = UiTheme.Border;
         _grid.Font = UiTheme.CreateBodyFont(9.5f);
@@ -99,28 +104,33 @@ internal sealed class UpdaterForm : Form
         _grid.DefaultCellStyle.ForeColor = UiTheme.Text;
         _grid.DefaultCellStyle.SelectionBackColor = UiTheme.AccentSoft;
         _grid.DefaultCellStyle.SelectionForeColor = UiTheme.Text;
-        _grid.DefaultCellStyle.Padding = new Padding(10, 6, 10, 6);
+        _grid.DefaultCellStyle.Padding = new Padding(6, 4, 6, 4);
         _grid.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(251, 252, 254);
         _grid.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(246, 248, 251);
-        _grid.ColumnHeadersDefaultCellStyle.ForeColor = UiTheme.Muted;
+        _grid.ColumnHeadersDefaultCellStyle.ForeColor = UiTheme.Text;
         _grid.ColumnHeadersDefaultCellStyle.Font = UiTheme.CreateBodyFont(9f, FontStyle.Bold);
         _grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = Color.FromArgb(246, 248, 251);
         _grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = UiTheme.Muted;
         _grid.RowHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
+        _grid.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.False;
+        _grid.Columns[0].HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleCenter;
         _grid.Columns[0].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
         ((DataGridViewCheckBoxColumn)_grid.Columns[0]).FlatStyle = FlatStyle.Flat;
         _grid.CurrentCellDirtyStateChanged += (_, _) =>
         {
             if (_grid.IsCurrentCellDirty) _grid.CommitEdit(DataGridViewDataErrorContexts.Commit);
         };
-        _grid.CellValueChanged += (_, _) => RefreshChecks();
+        _grid.CellValueChanged += (_, e) =>
+        {
+            if (!_changingRows && e.ColumnIndex == 0 && e.RowIndex >= 0) RefreshChecks();
+        };
         _grid.CellToolTipTextNeeded += (_, e) =>
         {
             if (e.RowIndex >= 0 && e.ColumnIndex == 4)
                 e.ToolTipText = _grid.Rows[e.RowIndex].Cells[4].Value?.ToString();
         };
 
-        var layout = new TableLayoutPanel
+        var layout = new BufferedTable
         {
             Dock = DockStyle.Fill, Padding = new Padding(28, 20, 28, 18), ColumnCount = 1, RowCount = 5,
             BackColor = UiTheme.Canvas
@@ -130,29 +140,29 @@ internal sealed class UpdaterForm : Form
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        var header = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 2, RowCount = 1, Margin = new Padding(0), BackColor = UiTheme.Canvas };
+        var header = new BufferedTable { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 2, RowCount = 1, Margin = new Padding(0), BackColor = UiTheme.Canvas };
         header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-        var brand = new FlowLayoutPanel { AutoSize = true, WrapContents = false, FlowDirection = FlowDirection.LeftToRight, Margin = new Padding(0, 0, 0, 8), BackColor = UiTheme.Canvas };
+        var brand = new BufferedFlow { AutoSize = true, WrapContents = false, FlowDirection = FlowDirection.LeftToRight, Margin = new Padding(0, 0, 0, 8), BackColor = UiTheme.Canvas };
         brand.Controls.Add(_brandIcon);
         brand.Controls.Add(_title);
         brand.Controls.Add(_versionBadge);
-        var languagePicker = new FlowLayoutPanel { AutoSize = true, WrapContents = false, FlowDirection = FlowDirection.LeftToRight, Anchor = AnchorStyles.Right, Margin = new Padding(0, 4, 0, 0), BackColor = UiTheme.Canvas };
+        var languagePicker = new BufferedFlow { AutoSize = true, WrapContents = false, FlowDirection = FlowDirection.LeftToRight, Anchor = AnchorStyles.Right, Margin = new Padding(0, 4, 0, 0), BackColor = UiTheme.Canvas };
         languagePicker.Controls.Add(_languageLabel);
         languagePicker.Controls.Add(_language);
         header.Controls.Add(brand, 0, 0);
         header.Controls.Add(languagePicker, 1, 0);
         layout.Controls.Add(header, 0, 0);
 
-        var summaryLayout = new TableLayoutPanel
+        var summaryLayout = new BufferedTable
         {
             Dock = DockStyle.Fill, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink,
-            ColumnCount = 1, RowCount = 4, Margin = new Padding(0), BackColor = Color.Transparent
+            ColumnCount = 1, RowCount = 4, Margin = new Padding(0), BackColor = UiTheme.Surface
         };
         for (int i = 0; i < 4; i++) summaryLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         _message.Margin = new Padding(0, 0, 0, 8);
         var checks = Stack(_download, _connected, _versions);
-        var options = Stack(_fixedPort, _portNote);
+        var options = Stack(_fixedPort, _portNote, _clean);
         var progress = Stack(_bar, _meter, _status);
         checks.Margin = new Padding(0, 6, 0, 6);
         options.Margin = new Padding(0, 8, 0, 6);
@@ -169,9 +179,22 @@ internal sealed class UpdaterForm : Form
         layout.Controls.Add(_stepper, 0, 1);
         layout.Controls.Add(_summaryCard, 0, 2);
         layout.Controls.Add(_deviceCard, 0, 3);
-        var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, FlowDirection = FlowDirection.RightToLeft, BackColor = UiTheme.Canvas };
-        layout.SizeChanged += (_, _) => buttons.MaximumSize = new Size(Math.Max(1, layout.ClientSize.Width - layout.Padding.Horizontal - buttons.Margin.Horizontal), 0);
+        var buttons = new BufferedFlow { Dock = DockStyle.Fill, AutoSize = true, FlowDirection = FlowDirection.RightToLeft, BackColor = UiTheme.Canvas };
+        layout.SizeChanged += (_, _) =>
+        {
+            int width = Math.Max(1, layout.ClientSize.Width - layout.Padding.Horizontal - buttons.Margin.Horizontal);
+            buttons.MaximumSize = new Size(width, 0);
+            int wrap = Math.Max(1, width - _summaryCard.Padding.Horizontal - LogicalToDeviceUnits(20));
+            foreach (var label in new[] { _message, _connected, _versions, _status, _portNote })
+                label.MaximumSize = new Size(wrap, 0);
+        };
         buttons.Controls.AddRange([_next, _secondary, _selectAll, _guide, _manual, _local]);
+        _next.Glyph = "\uE72A";
+        _manual.Glyph = "\uE710";
+        _guide.Glyph = "\uE897";
+        _local.Glyph = "\uE8E5";
+        _secondary.Glyph = "\uE72C";
+        _selectAll.Glyph = "\uE8B3";
         UiTheme.StylePrimary(_next);
         foreach (Button button in new[] { _secondary, _selectAll, _guide, _manual, _local }) UiTheme.StyleSecondary(button);
         buttons.Margin = new Padding(0, 10, 0, 0);
@@ -201,13 +224,20 @@ internal sealed class UpdaterForm : Form
         };
         _selectAll.Click += (_, _) =>
         {
-            foreach (DataGridViewRow row in _grid.Rows)
-                if (!row.Cells[0].ReadOnly) row.Cells[0].Value = true;
+            _changingRows = true;
+            try
+            {
+                foreach (DataGridViewRow row in _grid.Rows)
+                    if (!row.Cells[0].ReadOnly) row.Cells[0].Value = true;
+            }
+            finally { _changingRows = false; }
+            RefreshChecks();
         };
         _next.Click += async (_, _) =>
         {
             if (_page == 0 && _apk is not null && _detected.Count > 0)
             {
+                using var batch = new LayoutBatch(this);
                 _detectionTimer.Stop();
                 _page = 1;
                 ShowDevices(_detected);
@@ -227,11 +257,7 @@ internal sealed class UpdaterForm : Form
             guide.ShowDialog(this);
         };
         _detectionTimer.Tick += async (_, _) => await DetectOnWelcomeAsync();
-        Shown += async (_, _) =>
-        {
-            _detectionTimer.Start();
-            await Task.WhenAll(DownloadAsync(), DetectOnWelcomeAsync());
-        };
+        Shown += StartDiscovery;
         FormClosed += (_, _) =>
         {
             _detectionTimer.Dispose();
@@ -250,11 +276,57 @@ internal sealed class UpdaterForm : Form
             _lifetime.Cancel();
         };
         RefreshPage();
+        Load += (_, _) => UpdateWindowLimits();
+        DpiChanged += (_, _) => BeginInvoke(UpdateWindowLimits);
+    }
+
+    private async void StartDiscovery(object? sender, EventArgs e)
+    {
+        _detectionTimer.Start();
+        await Task.WhenAll(DownloadAsync(), DetectOnWelcomeAsync());
+    }
+
+    private bool _changingRows;
+
+    private void UpdateWindowLimits()
+    {
+        int Px(int value) => LogicalToDeviceUnits(value);
+        var area = Screen.FromControl(this).WorkingArea;
+        var work = area.Size;
+        var header = _grid.ColumnHeadersDefaultCellStyle.Font!;
+        foreach (DataGridViewColumn column in _grid.Columns)
+        {
+            int title = TextRenderer.MeasureText(column.HeaderText, header).Width + Px(24);
+            column.MinimumWidth = Math.Max(title, Px(new[] { 78, 105, 160, 138, 190 }[column.Index]));
+        }
+        _grid.ColumnHeadersHeight = Px(40);
+        _grid.RowTemplate.Height = Px(44);
+        foreach (DataGridViewRow row in _grid.Rows) row.Height = Px(44);
+        _deviceCard.MinimumSize = new Size(0, Px(154));
+        int columns = _grid.Columns.Cast<DataGridViewColumn>().Sum(c => c.MinimumWidth);
+        int width = Math.Max(Px(940), columns + Px(104));
+        if (_page == 0)
+        {
+            int actions = _next.Parent!.Controls.Cast<Button>().Where(b => b != _selectAll)
+                .Sum(b => b.GetPreferredSize(Size.Empty).Width + b.Margin.Horizontal);
+            width = Math.Max(width, Math.Min(work.Width - (Width - ClientSize.Width), actions + Px(60)));
+        }
+        var content = new Size(width, Px(710));
+        var outer = SizeFromClientSize(content);
+        MinimumSize = new Size(Math.Min(work.Width, outer.Width), Math.Min(work.Height, outer.Height));
+        AutoScrollMinSize = content;
+        if (WindowState == FormWindowState.Normal)
+        {
+            Size = new Size(Math.Min(work.Width, Width), Math.Min(work.Height, Height));
+            if (Bounds.IntersectsWith(area))
+                Location = new Point(Math.Clamp(Left, area.Left, area.Right - Width),
+                    Math.Clamp(Top, area.Top, area.Bottom - Height));
+        }
     }
 
     private static TableLayoutPanel Stack(params Control[] controls)
     {
-        var panel = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 1, RowCount = controls.Length, BackColor = Color.Transparent };
+        var panel = new BufferedTable { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 1, RowCount = controls.Length, BackColor = UiTheme.Surface };
         for (int i = 0; i < controls.Length; i++)
         {
             panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -292,12 +364,14 @@ internal sealed class UpdaterForm : Form
 
     private void ApplyLanguage()
     {
+        using var batch = new LayoutBatch(this);
         string status = UiText.TranslateExisting(_status.Text);
         string meter = UiText.TranslateExisting(_meter.Text);
         int progress = _bar.Value;
         bool marquee = _bar.Style == ProgressBarStyle.Marquee;
 
         Text = $"LinkHub Updater {typeof(UpdaterForm).Assembly.GetName().Version?.ToString(3)}";
+        _clean.Text = CleanLabel;
         _fixedPort.Text = L("升级后切换到 TCP 调试端口 5555", "Switch to TCP debugging on port 5555 after updating");
         _portNote.Text = L("启用 5555 会使用传统 TCP 调试。重启后是否保持开启由设备固件决定。", "Port 5555 uses legacy TCP debugging. Persistence after a reboot depends on the firmware.");
         _selectAll.Text = L("全选", "Select all");
@@ -309,6 +383,7 @@ internal sealed class UpdaterForm : Form
         _grid.Columns[4].HeaderText = L("状态", "Status");
         PopulateLanguageOptions();
         RefreshPage();
+        UpdateWindowLimits();
 
         foreach (DataGridViewRow row in _grid.Rows)
             if (row.Cells.Count > 4 && row.Cells[4].Value is string value)
@@ -325,25 +400,32 @@ internal sealed class UpdaterForm : Form
         if (_page >= 2) return;
         var selected = Selected();
         _download.Text = _apk is null ? L("○  准备升级文件", "○  Prepare update") : LF("✓  升级文件（版本 {0}）", "✓  Update ready (version {0})", _apk.Version);
+        int connected = _grid.Rows.Count;
         _connected.Text = _page == 0 ? _initialConnection()
-            : selected.Length == 0 ? L("○  连接设备调试端口", "○  Connect devices") : LF("✓  连接设备调试端口（{0} 台）", "✓  Connected devices ({0})", selected.Length);
+            : connected == 0 ? L("○  连接设备调试端口", "○  Connect devices") : LF("✓  连接设备调试端口（{0} 台）", "✓  Connected devices ({0})", connected);
         _versions.Text = selected.Length switch
         {
-            0 => L("○  版本对比通过", "○  Check versions"),
+            0 => L("○  版本比对", "○  Check versions"),
             1 => LF("✓  版本对比通过（{0} > {1}）", "✓  Version check passed ({0} > {1})", _apk?.Version, ((Device)selected[0].Tag!).Version),
             _ => LF("✓  版本对比通过（{0} 台，各设备版本见表格）", "✓  Version check passed for {0} devices. See the table for details.", selected.Length)
         };
+        foreach (var check in new[] { _download, _connected, _versions })
+            check.ForeColor = check.Text.StartsWith('✓') ? UiTheme.Success : UiTheme.Muted;
         _language.Enabled = _page != 2;
         _next.Enabled = !_busy && _apk is not null && (_page == 0 ? _detected.Count > 0 : selected.Length > 0);
     }
 
     private void RefreshPage()
     {
+        using var batch = new LayoutBatch(this);
         _deviceCard.Visible = _page > 0;
+        _bar.Visible = _meter.Visible = _page != 1;
+        _status.Visible = _page != 1 || _status.Text.Length > 0;
+        _bar.Parent!.Visible = _page != 1 || _status.Text.Length > 0;
         _grid.Visible = true;
         _grid.ReadOnly = _page >= 2;
         _grid.Columns[0].Visible = _page == 1;
-        _fixedPort.Visible = _portNote.Visible = _page == 1;
+        _clean.Visible = _fixedPort.Visible = _portNote.Visible = _page == 1;
         _connected.Visible = _page <= 1;
         _versions.Visible = _page == 1;
         _local.Visible = _guide.Visible = _page == 0;
@@ -356,8 +438,9 @@ internal sealed class UpdaterForm : Form
         _secondary.Visible = _page <= 1;
         _secondary.Text = _page == 0 ? L("重新下载", "Download again") : L("重新扫描", "Rescan");
         _secondary.Enabled = !_busy;
+        _next.Glyph = _page switch { 0 => "\uE72A", 1 => "\uE74A", 2 => "\uE895", _ => "\uE73E" };
         _next.Text = _page switch { 0 => L("继续", "Continue"), 1 => L("下一步 · 升级", "Update"), 2 => L("升级中", "Updating"), _ => L("关闭", "Close") };
-        _next.Enabled = _page == 3;
+        if (_page >= 2) _next.Enabled = _page == 3;
         _stepper.SetLabels(L("升级文件", "Update file"), L("选择设备", "Select devices"), L("升级与验证", "Upgrade & verify"));
         _stepper.SetProgress(_page switch { 0 => 0, 1 => 1, _ => 2 }, _page == 3);
         _message.Text = _page switch
@@ -563,6 +646,19 @@ internal sealed class UpdaterForm : Form
     private void ShowDevices(IReadOnlyList<Device> devices, HashSet<string>? selectedEndpoints = null)
     {
         if (_apk is not { } apk) return;
+        _changingRows = true;
+        _grid.SuspendLayout();
+        try { PopulateRows(devices, selectedEndpoints, apk); }
+        finally
+        {
+            _grid.ResumeLayout();
+            _changingRows = false;
+        }
+        RefreshChecks();
+    }
+
+    private void PopulateRows(IReadOnlyList<Device> devices, HashSet<string>? selectedEndpoints, UpdateFile apk)
+    {
         _grid.Rows.Clear();
         foreach (var device in devices)
         {
@@ -579,7 +675,7 @@ internal sealed class UpdaterForm : Form
         }
         _status.Text = devices.Count == 0
             ? L("尚未连接设备。请使用手动连接填写设备 IP 和端口。", "No devices connected. Use Manual connection to enter an IP and port.")
-            : LF("已连接 {0} 台 LinkHub。", "Manually connected LinkHub devices ({0})", devices.Count);
+            : "";
         Meter(100, L("升级文件已就绪", "Update ready"));
     }
 
@@ -589,15 +685,25 @@ internal sealed class UpdaterForm : Form
         var rows = Selected();
         if (rows.Length == 0) return;
         bool fixedPort = _fixedPort.Checked;
+        bool clean = _clean.Checked;
+        bool ConfirmClean(Device target) => MessageBox.Show(this,
+            $"{target.Model} · {target.Endpoint}\n{target.Version} → {apk.Version}\n\n" +
+            L("将卸载 LinkHub 并永久删除本地应用数据。如果安装失败，设备可能没有可用的 LinkHub。继续吗？",
+              "Uninstall LinkHub and permanently delete local app data? If installation fails, LinkHub may be unavailable."),
+            CleanLabel, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
         _page = 2;
         _busy = true;
-        _grid.CurrentCell = null;
-        foreach (DataGridViewRow row in _grid.Rows) row.Visible = rows.Contains(row);
-        RefreshPage();
+        using (new LayoutBatch(this))
+        {
+            _grid.CurrentCell = null;
+            foreach (DataGridViewRow row in _grid.Rows) row.Visible = rows.Contains(row);
+            RefreshPage();
+        }
         var percentages = new int[rows.Length];
         int succeeded = 0;
         int warnings = 0;
-        var limiter = new SemaphoreSlim(3);
+        int cancelled = 0;
+        var limiter = new SemaphoreSlim(clean ? 1 : 3);
         _status.Text = LF("正在升级 {0} 台设备…", "Updating {0} device(s)…", rows.Length);
         Meter(0, L("升级 0%", "Updating 0%"));
         await Task.WhenAll(rows.Select(UpgradeOneAsync));
@@ -606,13 +712,15 @@ internal sealed class UpdaterForm : Form
         _page = 3;
         int finalProgress = (int)percentages.Average();
         Meter(finalProgress, LF("处理完成（{0}%）", "Complete ({0}%)", finalProgress));
-        _status.Text = LF("版本验证通过 {0} 台（其中 {1} 台有提示），失败 {2} 台。", "Verified {0}, including {1} with warnings. Failed {2}.", succeeded, warnings, rows.Length - succeeded);
+        _status.Text = LF("版本验证通过 {0} 台（其中 {1} 台有提示），失败 {2} 台。", "Verified {0}, including {1} with warnings. Failed {2}.", succeeded, warnings, rows.Length - succeeded - cancelled);
+        if (cancelled > 0) _status.Text += "  " + LF("已取消 {0} 台。", "Cancelled: {0}.", cancelled);
         RefreshPage();
 
         async Task UpgradeOneAsync(DataGridViewRow row, int index)
         {
             row.Cells[4].Value = L("等待升级", "Queued");
             await limiter.WaitAsync();
+            bool finished = false;
             bool completedSuccessfully = false;
             try
             {
@@ -621,13 +729,14 @@ internal sealed class UpdaterForm : Form
                 row.Cells[4].Value = activity;
                 var stage = new Progress<string>(value =>
                 {
+                    if (finished || activity == value) return;
                     activity = value;
                     Diagnostics.Record(device.Endpoint, value);
                     if (percentages[index] < 100) row.Cells[4].Value = LF("{0} · {1}%", "{0} · {1}%", activity, percentages[index]);
                 });
                 var progress = new Progress<int>(value =>
                 {
-                    if (percentages[index] >= 100 || value == 100) return;
+                    if (finished || value <= percentages[index] || value >= 100) return;
                     percentages[index] = Math.Max(value, percentages[index]);
                     if (_page == 2)
                     {
@@ -636,22 +745,28 @@ internal sealed class UpdaterForm : Form
                         Meter(total, LF("升级 {0}%", "Updating {0}%", total));
                     }
                 });
-                string? warning = await _adb.UpgradeAsync(device, apk, fixedPort, progress, stage, _lifetime.Token);
+                string? warning = await _adb.UpgradeAsync(device, apk, fixedPort, progress, stage, _lifetime.Token, clean ? ConfirmClean : null);
                 ++succeeded;
                 if (warning is not null) ++warnings;
                 completedSuccessfully = true;
                 row.Cells[4].Value = warning ?? L("✓ 升级成功，已打开 App", "✓ Updated and launched");
                 row.Cells[4].Style.ForeColor = warning is null ? Color.DarkGreen : Color.DarkGoldenrod;
             }
+            catch (OperationCanceledException) when (clean && !_lifetime.IsCancellationRequested)
+            {
+                cancelled++;
+                row.Cells[4].Value = L("已取消，未卸载。", "Cancelled. Nothing removed.");
+            }
             catch (Exception ex)
             {
-                row.Cells[4].Value = ex.Message.Contains("INSTALL_FAILED_INSUFFICIENT_STORAGE", StringComparison.Ordinal)
+                row.Cells[4].Value = !clean && ex.Message.Contains("INSTALL_FAILED_INSUFFICIENT_STORAGE", StringComparison.Ordinal)
                     ? L("失败：设备可用安装空间不足。", "Failed – insufficient device storage.")
                     : LF("失败：{0}", "Failed – {0}", Short(UiText.TranslateExisting(ex.Message)));
                 row.Cells[4].Style.ForeColor = Color.DarkRed;
             }
             finally
             {
+                finished = true;
                 Diagnostics.Record(((Device)row.Tag!).Endpoint, row.Cells[4].Value?.ToString());
                 if (completedSuccessfully) percentages[index] = 100;
                 int total = (int)percentages.Average();

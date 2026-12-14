@@ -8,14 +8,15 @@ See [`linkhub-manifest.json`](linkhub-manifest.json) for version records. The An
 
 A Windows x64 tool for updating the LinkHub Android app. Target package: `com.linknlink.app.device.isg`. It updates the app for Android user 0 and can update up to three devices at once.
 
-## Using version 1.8.3
+## Using version 1.9.0
 
 1. Extract the complete ZIP to a writable folder and run `LinkHubUpdater.exe`. On startup, the app checks the cloud APK and discovers ADB devices, mDNS wireless debugging services, and devices on LAN port 5555. You can also connect manually.
 2. Enable Wireless debugging on the device. Discovery retries automatically; click **Rescan** on step 2 to search again. For a manual connection, enter the device IP address and connection port in their separate fields. The pairing port is different from the connection port. You can manually connect multiple devices.
 3. For an offline update, click **Install local APK** and choose a trusted file. The app keeps the original file until updates finish. Selecting a local APK cancels the current online download; startup still attempts to check the server.
 4. Confirm each device model, address, and version. A single eligible device is selected automatically; click **Select all** to select multiple devices. Clear **Switch to TCP debugging on port 5555 after updating** if you do not want to enable that option. Whether it persists after reboot depends on device firmware.
-5. Click **Update** and wait for version verification to finish. The app sends the APK to a temporary device folder through ADB file sync, then installs it in an Android package session and removes the temporary file. The device needs enough free space to stage the APK. Failed updates keep the actual transfer progress instead of jumping to 100%.
-6. Logs are written to `log/LinkHubUpdater.log`. Each log file is limited to 10 MB, with newer entries retained. Extract the ZIP to a writable folder.
+5. Keep **Clean install** unchecked for a normal update that preserves app data. Selecting it permanently deletes local LinkHub data after a separate confirmation for each device. Only newer versions on verified single-user devices with a non-system LinkHub installation are eligible. The tool verifies the transferred APK with SHA-256 and stages it before confirmation. Declining skips that device. If installation fails after removal, use an independent installer such as LinkHub App Manager to reinstall the APK. The updater needs an installed copy to detect a device.
+6. Click **Update** and wait for version verification to finish. The app sends the APK to a temporary device folder through ADB file sync, then installs it in an Android package session and removes the temporary file. The device needs enough free space to stage the APK. Failed updates keep the actual transfer progress instead of jumping to 100%.
+7. Logs are written to `log/LinkHubUpdater.log`. Each log file is limited to 10 MB, with newer entries retained. Extract the ZIP to a writable folder.
 
 Click **Setup guide** to view the device setup screenshots in a window with **Previous**, **Next**, and **Done** controls.
 
@@ -28,7 +29,7 @@ Run these commands from the project root in Windows PowerShell 7. The build scri
 ./build.ps1 -Test -Publish
 ```
 
-The publish script stages files under `obj/stage` and creates a self-contained ZIP in `dist`. It stops if a ZIP with the same version already exists, preserving the existing package. Tests use an in-memory mock ADB, temporary APKs, and windows that are instantiated but not shown; they do not trigger real network discovery.
+The publish script stages files under `obj/stage` and creates a self-contained ZIP in `dist`. It stops if a ZIP with the same version already exists, preserving the existing package. Tests use mock ADB responses and temporary APKs. The layout checks render off-screen windows with startup discovery and downloads detached. Preview images are saved under `obj/preview`.
 
 ## Version history and validation limits
 
@@ -45,6 +46,10 @@ The publish script stages files under `obj/stage` and creates a self-contained Z
 - **v1.8.1** fixed a startup crash caused by initializing a transparent progress-bar background in the wrong order.
 - **v1.8.2** highlighted setup-guide tap targets with blue frames and added tap-count instructions in all supported languages.
 - **v1.8.3** coalesces frequent parallel-download progress notifications and avoids unnecessary layout and redraw work, reducing interface flicker without limiting download concurrency.
+
+- **v1.8.4** batches layout changes, buffers device table rendering, and uses antialiased buttons. Minimum window dimensions account for display scaling and translated labels. Small screens can scroll.
+
+- **v1.9.0** adds optional clean installation with per-device confirmation and a device-side SHA-256 check. Regular updates remain the default.
 
 ## LinkHub App Manager
 

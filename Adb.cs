@@ -245,8 +245,20 @@ internal sealed class Adb
         return version;
     }
 
+    private async Task CheckCleanInstallAsync(Device device, CancellationToken ct)
+    {
+        var users = await Shell(device.Endpoint, ct, "pm", "list", "users");
+        var lines = users.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var packages = await Shell(device.Endpoint, ct, "pm", "list", "packages", "-3", "--user", "0", UpdateFile.Package);
+        if (lines.Length != 2 || lines[0] != "Users:" ||
+            !Regex.IsMatch(lines[1], @"^UserInfo\{0:[^}]*\}(?: running)?$") ||
+            !packages.Split('\n', StringSplitOptions.TrimEntries).Contains("package:" + UpdateFile.Package) ||
+            string.IsNullOrWhiteSpace(device.Serial) || device.Serial.Equals("unknown", StringComparison.OrdinalIgnoreCase))
+            throw new IOException(L("全新安装需要可验证的序列号、单用户设备和非系统应用。", "Clean install requires a verified serial, one user and a non-system app."));
+    }
+
     public async Task<string?> UpgradeAsync(Device device, UpdateFile apk, bool fixedPort,
-        IProgress<int> percent, IProgress<string> stage, CancellationToken ct)
+        IProgress<int> percent, IProgress<string> stage, CancellationToken ct, Func<Device, bool>? confirmClean = null)
     {
         string endpoint = device.Endpoint;
         long apkLength;
@@ -259,12 +271,14 @@ internal sealed class Adb
             throw new IOException(L("设备身份已变化，请重新扫描。", "Device identity changed. Rescan before updating."));
         if (live.Version >= apk.Version)
             throw new IOException(L("设备上的版本已等于或高于升级版本，请重新检查。", "The installed version is equal to or newer than the APK. Rescan before updating."));
+        if (confirmClean != null) await CheckCleanInstallAsync(live, ct);
         string size = apkLength.ToString(CultureInfo.InvariantCulture);
         string create = await Shell(endpoint, ct, "pm", "install-create", "-r", "--user", "0", "-S", size);
         var match = Regex.Match(create, @"Success:[^\r\n]*\[(\d+)\]");
         if (!match.Success) throw new IOException(create);
         string session = match.Groups[1].Value;
         bool committed = false;
+        bool removed = false;
         string remotePath = $"/data/local/tmp/LinkHubUpdater-{Guid.NewGuid():N}.apk";
         try
         {
@@ -273,17 +287,37 @@ internal sealed class Adb
             var pushProgress = new InlineProgress(value => percent.Report(5 + Math.Clamp(value, 0, 100) * 65 / 100));
             await PushAsync(["-s", endpoint, "push", apk.Path, remotePath], ct, 900, pushProgress);
             percent.Report(70);
+            if (confirmClean != null)
+            {
+                string digest = await RunAsync(["-s", endpoint, "shell", "sha256sum", remotePath], ct, 120);
+                if (!digest.Trim().Equals($"{apk.Sha256}  {remotePath}", StringComparison.OrdinalIgnoreCase))
+                    throw new IOException(L("设备端 APK 校验失败，未卸载。", "APK verification failed on device. Nothing removed."));
+            }
             stage.Report(L("正在写入 Android 安装会话", "Writing APK to the Android install session"));
             percent.Report(72);
             string write = await Shell(endpoint, ct, "pm", "install-write", "-S", size, session, "base.apk", remotePath);
             RequireSuccess(write);
             await Shell(endpoint, ct, "rm", "-f", remotePath);
             percent.Report(88);
+            if (confirmClean != null)
+            {
+                if (!confirmClean(live)) throw new OperationCanceledException();
+                await CheckCleanInstallAsync(live, ct);
+                if (await IdentifyAsync(endpoint, ct) != live)
+                    throw new IOException(L("设备身份已变化，请重新扫描。", "Device identity changed. Rescan before updating."));
+                stage.Report(L("正在卸载旧版", "Uninstalling previous version"));
+                RequireSuccess(await RunAsync(["-s", endpoint, "shell", "pm", "uninstall", "--user", "0", UpdateFile.Package], ct, 120));
+                removed = true;
+            }
             stage.Report(L("Android 正在安装", "Installing on Android"));
             percent.Report(90);
             RequireSuccess(await RunAsync(["-s", endpoint, "shell", "pm", "install-commit", session], ct, 180));
             committed = true;
             percent.Report(95);
+        }
+        catch (Exception ex) when (removed && !committed)
+        {
+            throw new IOException(L("旧版已卸载，请检查设备并重新安装 APK。", "Old app removed. Check the device and reinstall the APK.") + " " + ex.Message, ex);
         }
         catch (IOException ex) when (ex.Message.Contains("Unexpected EOF", StringComparison.OrdinalIgnoreCase) ||
                                      ex.Message.Contains("failed to write", StringComparison.OrdinalIgnoreCase))

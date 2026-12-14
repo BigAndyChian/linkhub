@@ -19,33 +19,21 @@ internal static class UiTheme
 
     public static void StylePrimary(Button button)
     {
-        button.FlatStyle = FlatStyle.Flat;
-        button.UseVisualStyleBackColor = false;
-        button.FlatAppearance.BorderSize = 0;
-        button.FlatAppearance.MouseOverBackColor = AccentHover;
-        button.FlatAppearance.MouseDownBackColor = Color.FromArgb(30, 64, 175);
-        button.BackColor = Accent;
-        button.ForeColor = Color.White;
-        button.Font = CreateBodyFont(10f, FontStyle.Bold);
-        button.Cursor = Cursors.Hand;
-        button.Padding = new Padding(12, 4, 12, 4);
-        button.MinimumSize = new Size(Math.Max(112, button.MinimumSize.Width), 40);
+        Configure(button, true);
     }
 
-    public static void StyleSecondary(Button button)
+    public static void StyleSecondary(Button button) => Configure(button, false);
+
+    private static void Configure(Button button, bool primary)
     {
         button.FlatStyle = FlatStyle.Flat;
-        button.UseVisualStyleBackColor = false;
-        button.FlatAppearance.BorderSize = 1;
-        button.FlatAppearance.BorderColor = Border;
-        button.FlatAppearance.MouseOverBackColor = AccentSoft;
-        button.FlatAppearance.MouseDownBackColor = Color.FromArgb(218, 232, 253);
-        button.BackColor = Surface;
-        button.ForeColor = Text;
-        button.Font = CreateBodyFont(10f);
+        button.FlatAppearance.BorderSize = 0;
+        button.BackColor = primary ? Accent : Surface;
+        button.ForeColor = primary ? Color.White : Text;
+        button.Font = new Font("Segoe UI Semibold", 10f);
         button.Cursor = Cursors.Hand;
-        button.Padding = new Padding(10, 4, 10, 4);
-        button.MinimumSize = new Size(Math.Max(96, button.MinimumSize.Width), 40);
+        button.Margin = new Padding(5, 3, 5, 3);
+        button.MinimumSize = new Size(primary ? 118 : 96, 42);
     }
 
     internal static GraphicsPath RoundedPath(Rectangle bounds, int radius)
@@ -71,21 +59,108 @@ internal static class UiTheme
     }
 }
 
+internal sealed class BufferedTable : TableLayoutPanel
+{
+    public BufferedTable() => DoubleBuffered = true;
+}
+
+internal sealed class BufferedFlow : FlowLayoutPanel
+{
+    public BufferedFlow() => DoubleBuffered = true;
+}
+
+internal sealed class DeviceGrid : DataGridView
+{
+    public DeviceGrid() => DoubleBuffered = true;
+}
+
 internal sealed class FluentButton : Button
 {
-    public FluentButton()
+    private bool _space;
+    private readonly Font _symbols = new("Segoe MDL2 Assets", 11f);
+    [DefaultValue("")]
+    internal string Glyph { get; set; } = "";
+
+    protected override void Dispose(bool disposing)
     {
-        SetStyle(ControlStyles.ResizeRedraw, true);
+        if (disposing) _symbols.Dispose();
+        base.Dispose(disposing);
     }
 
-    protected override void OnSizeChanged(EventArgs e)
+    public FluentButton()
     {
-        base.OnSizeChanged(e);
-        if (Width < 1 || Height < 1) return;
-        using var path = UiTheme.RoundedPath(new Rectangle(0, 0, Width, Height), 7);
-        var previous = Region;
-        Region = new Region(path);
-        previous?.Dispose();
+        SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
+            ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.Opaque, true);
+    }
+
+    public override Size GetPreferredSize(Size proposedSize)
+    {
+        var size = TextRenderer.MeasureText(Text, Font, Size.Empty, TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+        return new Size(Math.Max(MinimumSize.Width, size.Width + LogicalToDeviceUnits(Glyph.Length == 0 ? 30 : 50)),
+            Math.Max(MinimumSize.Height, size.Height + LogicalToDeviceUnits(20)));
+    }
+
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        if (e.KeyCode == Keys.Space) { _space = true; Invalidate(); }
+        base.OnKeyDown(e);
+    }
+
+    protected override void OnKeyUp(KeyEventArgs e)
+    {
+        if (e.KeyCode == Keys.Space) { _space = false; Invalidate(); }
+        base.OnKeyUp(e);
+    }
+
+    protected override void OnLostFocus(EventArgs e)
+    {
+        _space = false;
+        base.OnLostFocus(e);
+        Invalidate();
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        var g = e.Graphics;
+        g.Clear(Parent?.BackColor ?? UiTheme.Canvas);
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        bool primary = BackColor == UiTheme.Accent;
+        bool hover = Enabled && ClientRectangle.Contains(PointToClient(MousePosition));
+        bool down = Enabled && (_space || (hover && Capture && MouseButtons.HasFlag(MouseButtons.Left)));
+        Color fill = !Enabled ? Color.FromArgb(229, 235, 244)
+            : primary ? down ? Color.FromArgb(26, 64, 175) : hover ? UiTheme.AccentHover : UiTheme.Accent
+            : down ? Color.FromArgb(218, 231, 253) : hover ? UiTheme.AccentSoft : UiTheme.Surface;
+        Color ink = !Enabled ? Color.FromArgb(90, 106, 130)
+            : primary ? Color.White : hover ? UiTheme.AccentHover : UiTheme.Text;
+        int inset = LogicalToDeviceUnits(2);
+        var rect = Rectangle.Inflate(ClientRectangle, -inset, -inset);
+        rect.Width--; rect.Height--;
+        if (rect.Width < 2 || rect.Height < 2) return;
+        using var path = UiTheme.RoundedPath(rect, LogicalToDeviceUnits(9));
+        using var brush = new SolidBrush(fill);
+        using var edge = new Pen(primary || !Enabled ? fill : hover ? UiTheme.Accent : Color.FromArgb(201, 213, 229), DeviceDpi / 96f);
+        g.FillPath(brush, path);
+        g.DrawPath(edge, path);
+        if (Focused && ShowFocusCues)
+        {
+            using var focus = new Pen(ink, DeviceDpi / 96f) { DashStyle = DashStyle.Dot };
+            using var ring = UiTheme.RoundedPath(Rectangle.Inflate(rect, -2 * inset, -2 * inset), LogicalToDeviceUnits(6));
+            g.DrawPath(focus, ring);
+        }
+        if (down) rect.Y++;
+        if (Glyph.Length > 0)
+        {
+            int space = LogicalToDeviceUnits(23);
+            int textWidth = TextRenderer.MeasureText(g, Text, Font, Size.Empty,
+                TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding).Width;
+            var glyphBox = new Rectangle(rect.X + (rect.Width - textWidth - space) / 2, rect.Y, space, rect.Height);
+            TextRenderer.DrawText(g, Glyph, _symbols, glyphBox, primary || !Enabled ? ink : UiTheme.AccentHover,
+                TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+            rect.X += space;
+            rect.Width -= space;
+        }
+        TextRenderer.DrawText(g, Text, Font, rect, ink, TextFormatFlags.HorizontalCenter |
+            TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
     }
 }
 
@@ -104,21 +179,12 @@ internal sealed class SurfacePanel : Panel
         SetStyle(ControlStyles.ResizeRedraw, true);
     }
 
-    protected override void OnSizeChanged(EventArgs e)
-    {
-        base.OnSizeChanged(e);
-        if (Width < 1 || Height < 1) return;
-        using var path = UiTheme.RoundedPath(new Rectangle(0, 0, Width, Height), CornerRadius);
-        Region = new Region(path);
-        Invalidate();
-    }
-
     protected override void OnPaintBackground(PaintEventArgs e)
     {
         e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
         e.Graphics.Clear(Parent?.BackColor ?? UiTheme.Canvas);
         var bounds = new Rectangle(0, 0, Math.Max(1, Width - 1), Math.Max(1, Height - 1));
-        using var path = UiTheme.RoundedPath(bounds, CornerRadius);
+        using var path = UiTheme.RoundedPath(bounds, LogicalToDeviceUnits(CornerRadius));
         using var fill = new SolidBrush(UiTheme.Surface);
         using var border = new Pen(UiTheme.Border);
         e.Graphics.FillPath(fill, path);
@@ -169,7 +235,7 @@ internal sealed class AccentProgressBar : Control
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
                  ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw |
                  ControlStyles.SupportsTransparentBackColor, true);
-        BackColor = Color.Transparent;
+        BackColor = UiTheme.Surface;
         _timer.Tick += (_, _) =>
         {
             _marqueeOffset = (_marqueeOffset + 9) % Math.Max(1, Width + Width / 3);
@@ -234,6 +300,7 @@ internal sealed class WorkflowStepper : Control
 
     public void SetLabels(string prepare, string devices, string upgrade)
     {
+        if (_captions[0] == prepare && _captions[1] == devices && _captions[2] == upgrade) return;
         _captions[0] = prepare;
         _captions[1] = devices;
         _captions[2] = upgrade;
@@ -242,6 +309,7 @@ internal sealed class WorkflowStepper : Control
 
     public void SetProgress(int currentStep, bool finished)
     {
+        if (_currentStep == currentStep && _finished == finished) return;
         _currentStep = Math.Clamp(currentStep, 0, 2);
         _finished = finished;
         Invalidate();
@@ -251,10 +319,10 @@ internal sealed class WorkflowStepper : Control
     {
         base.OnPaint(e);
         e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-        const int radius = 12;
-        int left = 28;
-        int right = Math.Max(left + 1, Width - 28);
-        int y = 17;
+        int radius = LogicalToDeviceUnits(12);
+        int left = Width / 6;
+        int right = Math.Max(left + 1, Width - left);
+        int y = LogicalToDeviceUnits(17);
         int[] centers = [left, left + (right - left) / 2, right];
 
         for (int i = 0; i < centers.Length - 1; i++)
@@ -274,13 +342,34 @@ internal sealed class WorkflowStepper : Control
             e.Graphics.FillEllipse(brush, circle);
             string number = complete ? "✓" : (i + 1).ToString();
             TextRenderer.DrawText(e.Graphics, number, MarkerFont, circle,
-                Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+                complete || active ? Color.White : UiTheme.Muted, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
 
             int segmentWidth = Width / 3;
-            var captionRect = new Rectangle(i * segmentWidth, 35, i == 2 ? Width - 2 * segmentWidth : segmentWidth, 23);
+            var captionRect = new Rectangle(i * segmentWidth, LogicalToDeviceUnits(35), i == 2 ? Width - 2 * segmentWidth : segmentWidth, LogicalToDeviceUnits(24));
             TextRenderer.DrawText(e.Graphics, _captions[i], active ? ActiveFont : CaptionFont, captionRect,
                 complete || active ? UiTheme.Text : UiTheme.Muted,
-                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding);
         }
+    }
+}
+
+// Suspend nested layout engines from the outside in. Resume children first.
+internal sealed class LayoutBatch : IDisposable
+{
+    private readonly List<Control> _panels = [];
+
+    public LayoutBatch(Control root) => Suspend(root);
+
+    private void Suspend(Control control)
+    {
+        control.SuspendLayout();
+        _panels.Add(control);
+        foreach (Control child in control.Controls)
+            if (child is Panel) Suspend(child);
+    }
+
+    public void Dispose()
+    {
+        for (int i = _panels.Count - 1; i >= 0; i--) _panels[i].ResumeLayout(true);
     }
 }

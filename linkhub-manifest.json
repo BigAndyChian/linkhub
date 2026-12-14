@@ -5,7 +5,8 @@
     {
       "id": "linkhub-updater",
       "name": "LinkHub Updater",
-      "version": "1.8.3",
+      "version": "1.9.0",
+      "releaseTag": "linkhub-updater-v1.9.0",
       "projectFile": "LinkHubUpdater.csproj",
       "buildCommand": "./build.ps1 -Test -Publish"
     },

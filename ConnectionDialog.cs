@@ -11,22 +11,26 @@ internal sealed class ConnectionDialog : Form
     public ConnectionDialog()
     {
         Text = L("手动连接", "Manual connection");
+        DoubleBuffered = true;
+        AutoScaleDimensions = new SizeF(96, 96);
+        AutoScaleMode = AutoScaleMode.Dpi;
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MinimizeBox = MaximizeBox = false;
         BackColor = UiTheme.Canvas;
         ForeColor = UiTheme.Text;
         Font = UiTheme.CreateBodyFont(10f);
+        Padding = new Padding(14);
         AutoSize = true;
         AutoSizeMode = AutoSizeMode.GrowAndShrink;
 
         var card = new SurfacePanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Margin = new Padding(16), Padding = new Padding(22) };
-        var panel = new FlowLayoutPanel
+        var panel = new BufferedFlow
         {
             AutoSize = true,
             FlowDirection = FlowDirection.TopDown,
             WrapContents = false,
-            BackColor = Color.Transparent,
+            BackColor = UiTheme.Surface,
             Margin = new Padding(0)
         };
         panel.Controls.Add(new Label
@@ -41,7 +45,7 @@ internal sealed class ConnectionDialog : Form
         _ip.Font = _port.Font = UiTheme.CreateBodyFont(10f);
         _ip.ForeColor = _port.ForeColor = UiTheme.Text;
         _ip.Margin = _port.Margin = new Padding(0, 2, 0, 2);
-        var fields = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0, 8, 0, 12), BackColor = Color.Transparent };
+        var fields = new BufferedFlow { AutoSize = true, WrapContents = false, Margin = new Padding(0, 8, 0, 12), BackColor = UiTheme.Surface };
         fields.Controls.Add(new Label { Text = L("IP 地址", "IP address"), AutoSize = true, Anchor = AnchorStyles.Left, ForeColor = UiTheme.Muted, Margin = new Padding(0, 8, 8, 0) });
         fields.Controls.Add(_ip);
         fields.Controls.Add(new Label { Text = L("端口", "Port"), AutoSize = true, Anchor = AnchorStyles.Left, ForeColor = UiTheme.Muted, Margin = new Padding(16, 8, 8, 0) });
@@ -49,6 +53,7 @@ internal sealed class ConnectionDialog : Form
         panel.Controls.Add(fields);
 
         var ok = new FluentButton { Text = L("连接", "Connect"), AutoSize = true };
+        ok.Glyph = "\uE73E";
         UiTheme.StylePrimary(ok);
         ok.Click += (_, _) =>
         {
@@ -64,6 +69,8 @@ internal sealed class ConnectionDialog : Form
         };
         panel.Controls.Add(ok);
         AcceptButton = ok;
+        panel.Location = new Point(card.Padding.Left, card.Padding.Top);
+        card.Location = new Point(Padding.Left, Padding.Top);
         card.Controls.Add(panel);
         Controls.Add(card);
     }

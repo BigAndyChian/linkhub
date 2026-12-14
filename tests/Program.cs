@@ -22,7 +22,7 @@ var thread = new Thread(() =>
         {
             System.Globalization.CultureInfo.CurrentUICulture = new(locale);
             var zh = locale == "zh-CN";
-            // Never show the form. The Shown event starts live discovery.
+            // Only the isolated preview may show a form with startup detached.
             using var main = new UpdaterForm();
             using var guide = new SetupGuide();
             using var connection = new ConnectionDialog();
@@ -33,6 +33,7 @@ var thread = new Thread(() =>
             Check(buttons.Controls.OfType<Button>().Any(b => b.Text == (zh ? "本地APK安装" : "Install local APK")),
                 locale + " local APK button");
         }
+        UpdaterForm.CheckLayout();
     }
     catch (Exception ex) { failure = ex; }
 });
@@ -91,6 +92,15 @@ try
     {
         var cmd = string.Join(' ', args);
         calls.Add(cmd);
+        if (cmd.Contains("pm list users")) return mode switch
+        {
+            "multi" => "Users:\n UserInfo{0:Owner:13} running\n UserInfo{10:Guest:4}",
+            "badusers" => "",
+            _ => "Users:\n UserInfo{0:Owner:13} running"
+        };
+        if (cmd.Contains("list packages -3")) return mode == "system" ? "" : "package:" + UpdateFile.Package;
+        if (cmd.Contains("sha256sum")) return (mode == "digest" ? "bad" : file.Sha256.ToLowerInvariant()) + "  " + args[^1];
+        if (cmd.Contains("pm uninstall")) return mode == "uninstall" ? "Failure" : "Success";
         if (cmd.Contains("list packages"))
         {
             int code = mode == "equal" ? 11 : mode == "higher" ? 12 :
@@ -130,6 +140,28 @@ try
             Check(calls.Last().Contains("install-abandon 42"), "abandon " + mode);
         else if (mode != "stale")
             Check(!calls.Any(x=>x.Contains("install-create")), "blocked before installation " + mode);
+    }
+    Check(!calls.Any(x => x.Contains("pm uninstall")), "default mode does not remove apps");
+    Task<string?> Clean() => adb.UpgradeAsync(device, file, false, new Progress<int>(), new Progress<string>(), default,
+        target =>
+        {
+            Check(target == device && calls.Any(x => x.Contains("install-write")), "confirm after staging");
+            if (mode == "swap") mode = "serial";
+            return mode != "cancel";
+        });
+    foreach (string scenario in new[] { "system", "multi", "badusers", "digest", "write", "swap", "cancel", "uninstall", "commit", "ok" })
+    {
+        mode = scenario;
+        calls.Clear();
+        if (scenario == "cancel") await Reject<OperationCanceledException>(Clean, scenario);
+        else if (scenario == "ok") Check(await Clean() == null, "clean install succeeds");
+        else await Reject<IOException>(Clean, "clean " + scenario);
+        int remove = calls.FindIndex(x => x.Contains("pm uninstall --user 0 " + UpdateFile.Package));
+        int commit = calls.FindIndex(x => x.Contains("install-commit"));
+        Check((remove >= 0) == (scenario is "uninstall" or "commit" or "ok"), "uninstall guard " + scenario);
+        Check((commit >= 0) == (scenario is "commit" or "ok") && (commit < 0 || commit > remove), "commit guard " + scenario);
+        if (scenario != "ok" && calls.Any(x => x.Contains("install-create")))
+            Check(calls.Any(x => x.Contains("install-abandon")), "discard session " + scenario);
     }
     var pairing = new Adb(async (args, ct, seconds, input) =>
     {

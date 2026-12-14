@@ -23,7 +23,7 @@ internal sealed class SetupGuide : Form
     private readonly string[] _imageFiles = ["about-version.png", "wireless-debugging.png"];
     private readonly List<Image> _images = [];
     private readonly Label _stepTitle = new() { AutoSize = true, Font = new Font("Segoe UI", 17, FontStyle.Bold), ForeColor = UiTheme.Text, Margin = new Padding(0, 0, 0, 8) };
-    private readonly Label _instructionsLabel = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.TopLeft, ForeColor = UiTheme.Muted, Margin = new Padding(0, 0, 0, 6) };
+    private readonly Label _instructionsLabel = new() { AutoSize = true, MaximumSize = new Size(830, 0), Dock = DockStyle.Fill, TextAlign = ContentAlignment.TopLeft, ForeColor = UiTheme.Muted, Margin = new Padding(0, 0, 0, 6) };
     private readonly Label _tapHint = new() { AutoSize = true, MaximumSize = new Size(830, 0), ForeColor = UiTheme.Accent, BackColor = UiTheme.AccentSoft, Font = UiTheme.CreateBodyFont(10.5f, FontStyle.Bold), Padding = new Padding(12, 8, 12, 8), Margin = new Padding(0, 2, 0, 5) };
     private readonly PictureBox _picture = new() { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.FromArgb(249, 250, 252), BorderStyle = BorderStyle.FixedSingle, Margin = new Padding(0, 6, 0, 12) };
     private readonly FluentButton _previous = new() { AutoSize = true, Text = L("上一步", "Previous") };
@@ -34,6 +34,9 @@ internal sealed class SetupGuide : Form
     public SetupGuide()
     {
         Text = L("开启无线调试", "Wireless debugging");
+        DoubleBuffered = true;
+        AutoScaleDimensions = new SizeF(96, 96);
+        AutoScaleMode = AutoScaleMode.Dpi;
         StartPosition = FormStartPosition.CenterParent;
         ClientSize = new Size(940, 720);
         MinimumSize = new Size(760, 600);
@@ -49,8 +52,9 @@ internal sealed class SetupGuide : Form
             _images.Add(CreateAnnotatedImage(bitmap, i));
         }
 
+        Padding = new Padding(14);
         var card = new SurfacePanel { Dock = DockStyle.Fill, Margin = new Padding(16), Padding = new Padding(22) };
-        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(2), ColumnCount = 1, RowCount = 5, BackColor = Color.Transparent };
+        var layout = new BufferedTable { Dock = DockStyle.Fill, Padding = new Padding(2), ColumnCount = 1, RowCount = 5, BackColor = UiTheme.Surface };
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -61,8 +65,11 @@ internal sealed class SetupGuide : Form
         layout.Controls.Add(_tapHint, 0, 2);
         layout.Controls.Add(_picture, 0, 3);
 
-        var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, FlowDirection = FlowDirection.RightToLeft, BackColor = Color.Transparent };
+        var buttons = new BufferedFlow { Dock = DockStyle.Fill, AutoSize = true, FlowDirection = FlowDirection.RightToLeft, BackColor = UiTheme.Surface };
         buttons.Controls.AddRange([_done, _next, _previous]);
+        _done.Glyph = "\uE73E";
+        _next.Glyph = "\uE72A";
+        _previous.Glyph = "\uE72B";
         UiTheme.StylePrimary(_done);
         UiTheme.StylePrimary(_next);
         UiTheme.StyleSecondary(_previous);
@@ -70,6 +77,19 @@ internal sealed class SetupGuide : Form
         layout.Controls.Add(buttons, 0, 4);
         card.Controls.Add(layout);
         Controls.Add(card);
+        layout.Resize += (_, _) =>
+        {
+            var wrap = new Size(Math.Max(1, layout.ClientSize.Width - layout.Padding.Horizontal), 0);
+            _instructionsLabel.MaximumSize = _tapHint.MaximumSize = _stepTitle.MaximumSize = wrap;
+        };
+        AutoScroll = true;
+        Load += (_, _) =>
+        {
+            AutoScrollMinSize = LogicalToDeviceUnits(new Size(740, 550));
+            var area = Screen.FromControl(this).WorkingArea;
+            MinimumSize = new Size(Math.Min(area.Width, MinimumSize.Width), Math.Min(area.Height, MinimumSize.Height));
+            Size = new Size(Math.Min(Width, area.Width), Math.Min(Height, area.Height));
+        };
 
         _previous.Click += (_, _) => ShowStep(_current - 1);
         _next.Click += (_, _) => ShowStep(_current + 1);
@@ -81,6 +101,7 @@ internal sealed class SetupGuide : Form
     private void ShowStep(int index)
     {
         if (index < 0 || index >= _titles.Length) return;
+        using var batch = new LayoutBatch(_stepTitle.Parent!);
         _current = index;
         _stepTitle.Text = _titles[index];
         _instructionsLabel.Text = _instructions[index] + Environment.NewLine +
@@ -91,6 +112,7 @@ internal sealed class SetupGuide : Form
         _next.Enabled = index < _titles.Length - 1;
         _next.Visible = index < _titles.Length - 1;
         _done.Visible = index == _titles.Length - 1;
+        AcceptButton = index == _titles.Length - 1 ? _done : _next;
     }
 
     private static Image CreateAnnotatedImage(Image source, int step)
