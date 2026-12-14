@@ -9,9 +9,9 @@ try {
         & $exe @args
         if ($LASTEXITCODE) { throw "dotnet failed ($LASTEXITCODE)" }
     }
-    $project = "LinkHubUpdater.csproj"
+    $project = Join-Path $PSScriptRoot "LinkHubUpdater.csproj"
     Invoke-SdkCommand build $project -c Release
-    if ($Test) { Invoke-SdkCommand run --project tests/Checks.csproj -c Release }
+    if ($Test) { Invoke-SdkCommand run --project (Join-Path $PSScriptRoot "tests/Checks.csproj") -c Release }
     if ($Publish) {
         $version = ([xml](Get-Content $project -Raw)).Project.PropertyGroup.Version
         $name = "LinkHubUpdater-$version-win-x64"

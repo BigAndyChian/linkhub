@@ -7,8 +7,8 @@
       "name": "LinkHub Updater",
       "version": "1.9.0",
       "releaseTag": "linkhub-updater-v1.9.0",
-      "projectFile": "LinkHubUpdater.csproj",
-      "buildCommand": "./build.ps1 -Test -Publish"
+      "projectFile": "LinkHubUpdater/LinkHubUpdater.csproj",
+      "buildCommand": "./LinkHubUpdater/build.ps1 -Test -Publish"
     },
     {
       "id": "linkhub-app-manager",
