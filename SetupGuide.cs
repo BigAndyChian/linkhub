@@ -1,3 +1,4 @@
+using System.Drawing.Drawing2D;
 using System.Reflection;
 
 namespace LinkHubUpdater;
@@ -11,13 +12,19 @@ internal sealed class SetupGuide : Form
     ];
     private readonly string[] _instructions =
     [
-        L("设置 → 关于平板电脑（About tablet）。向下找到「版本号（Version number / Build number）」，连续点按 7 次。", "Open Settings → About tablet. Tap Version number or Build number seven times."),
-        L("设置 → 系统 → 开发者选项（Developer options）。找到「无线调试（Wireless debugging）」并开启。", "Open Settings → System → Developer options and turn on Wireless debugging.")
+        L("设置 → 关于平板电脑（About tablet），找到蓝框标出的「版本号（Version number / Build number）」这一行。", "Open Settings → About tablet and find the blue-framed Version number or Build number row."),
+        L("设置 → 系统 → 开发者选项（Developer options），找到蓝框标出的「Wireless debugging（无线调试）」开关。", "Open Settings → System → Developer options and find the blue-framed Wireless debugging switch.")
+    ];
+    private readonly string[] _tapHints =
+    [
+        L("连续点按蓝框中的「版本号」7 次。", "Tap the blue-framed Version number row 7 times."),
+        L("若无线调试已关闭，点按蓝框中的开关 1 次将其开启；已开启时请勿点按。", "If Wireless debugging is off, tap the blue-framed switch once to turn it on. Leave it alone if it is already on.")
     ];
     private readonly string[] _imageFiles = ["about-version.png", "wireless-debugging.png"];
     private readonly List<Image> _images = [];
     private readonly Label _stepTitle = new() { AutoSize = true, Font = new Font("Segoe UI", 17, FontStyle.Bold), ForeColor = UiTheme.Text, Margin = new Padding(0, 0, 0, 8) };
-    private readonly Label _instructionsLabel = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.TopLeft, ForeColor = UiTheme.Muted, Margin = new Padding(0, 0, 0, 10) };
+    private readonly Label _instructionsLabel = new() { Dock = DockStyle.Fill, TextAlign = ContentAlignment.TopLeft, ForeColor = UiTheme.Muted, Margin = new Padding(0, 0, 0, 6) };
+    private readonly Label _tapHint = new() { AutoSize = true, MaximumSize = new Size(830, 0), ForeColor = UiTheme.Accent, BackColor = UiTheme.AccentSoft, Font = UiTheme.CreateBodyFont(10.5f, FontStyle.Bold), Padding = new Padding(12, 8, 12, 8), Margin = new Padding(0, 2, 0, 5) };
     private readonly PictureBox _picture = new() { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.FromArgb(249, 250, 252), BorderStyle = BorderStyle.FixedSingle, Margin = new Padding(0, 6, 0, 12) };
     private readonly FluentButton _previous = new() { AutoSize = true, Text = L("上一步", "Previous") };
     private readonly FluentButton _next = new() { AutoSize = true, Text = L("下一步", "Next") };
@@ -28,8 +35,8 @@ internal sealed class SetupGuide : Form
     {
         Text = L("开启无线调试", "Wireless debugging");
         StartPosition = FormStartPosition.CenterParent;
-        ClientSize = new Size(920, 670);
-        MinimumSize = new Size(740, 560);
+        ClientSize = new Size(940, 720);
+        MinimumSize = new Size(760, 600);
         BackColor = UiTheme.Canvas;
         ForeColor = UiTheme.Text;
         Font = UiTheme.CreateBodyFont(10f);
@@ -39,18 +46,20 @@ internal sealed class SetupGuide : Form
             using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("LinkHubUpdater.Assets.Setup." + _imageFiles[i])
                 ?? throw new InvalidOperationException(L("缺少设备设置截图。", "Setup screenshot missing."));
             using var bitmap = Image.FromStream(stream);
-            _images.Add(new Bitmap(bitmap));
+            _images.Add(CreateAnnotatedImage(bitmap, i));
         }
 
         var card = new SurfacePanel { Dock = DockStyle.Fill, Margin = new Padding(16), Padding = new Padding(22) };
-        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(2), ColumnCount = 1, RowCount = 4, BackColor = Color.Transparent };
+        var layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(2), ColumnCount = 1, RowCount = 5, BackColor = Color.Transparent };
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.Controls.Add(_stepTitle, 0, 0);
         layout.Controls.Add(_instructionsLabel, 0, 1);
-        layout.Controls.Add(_picture, 0, 2);
+        layout.Controls.Add(_tapHint, 0, 2);
+        layout.Controls.Add(_picture, 0, 3);
 
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, FlowDirection = FlowDirection.RightToLeft, BackColor = Color.Transparent };
         buttons.Controls.AddRange([_done, _next, _previous]);
@@ -58,7 +67,7 @@ internal sealed class SetupGuide : Form
         UiTheme.StylePrimary(_next);
         UiTheme.StyleSecondary(_previous);
         buttons.Controls.SetChildIndex(_done, 0);
-        layout.Controls.Add(buttons, 0, 3);
+        layout.Controls.Add(buttons, 0, 4);
         card.Controls.Add(layout);
         Controls.Add(card);
 
@@ -74,13 +83,37 @@ internal sealed class SetupGuide : Form
         if (index < 0 || index >= _titles.Length) return;
         _current = index;
         _stepTitle.Text = _titles[index];
-        _instructionsLabel.Text = _instructions[index] + Environment.NewLine + Environment.NewLine +
+        _instructionsLabel.Text = _instructions[index] + Environment.NewLine +
             L("截图中的菜单文字为英文。不同设备或系统语言的菜单名称可能略有不同。", "Menu labels in the screenshots are in English. Names may vary slightly by device or system language.");
+        _tapHint.Text = _tapHints[index];
         _picture.Image = _images[index];
         _previous.Enabled = index > 0;
         _next.Enabled = index < _titles.Length - 1;
         _next.Visible = index < _titles.Length - 1;
         _done.Visible = index == _titles.Length - 1;
+    }
+
+    private static Image CreateAnnotatedImage(Image source, int step)
+    {
+        var image = new Bitmap(source.Width, source.Height);
+        using var graphics = Graphics.FromImage(image);
+        graphics.SmoothingMode = SmoothingMode.AntiAlias;
+        graphics.InterpolationMode = InterpolationMode.HighQualityBicubic;
+        graphics.DrawImage(source, new Rectangle(0, 0, source.Width, source.Height));
+
+        float scaleX = source.Width / 1280f;
+        float scaleY = source.Height / 800f;
+        Rectangle target = step == 0
+            ? new Rectangle((int)(10 * scaleX), (int)(670 * scaleY), (int)(472 * scaleX), (int)(84 * scaleY))
+            : new Rectangle((int)(1193 * scaleX), (int)(411 * scaleY), (int)(76 * scaleX), (int)(60 * scaleY));
+        using var path = UiTheme.RoundedPath(target, (int)(12 * Math.Min(scaleX, scaleY)));
+        using var glow = new Pen(Color.FromArgb(120, UiTheme.Accent), 22 * Math.Min(scaleX, scaleY)) { LineJoin = LineJoin.Round };
+        using var halo = new Pen(Color.White, 15 * Math.Min(scaleX, scaleY)) { LineJoin = LineJoin.Round };
+        using var outline = new Pen(UiTheme.Accent, 7 * Math.Min(scaleX, scaleY)) { LineJoin = LineJoin.Round };
+        graphics.DrawPath(glow, path);
+        graphics.DrawPath(halo, path);
+        graphics.DrawPath(outline, path);
+        return image;
     }
 
     protected override void Dispose(bool disposing)
