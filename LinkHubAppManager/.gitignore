@@ -1,0 +1,10 @@
+**/bin/
+**/obj/
+dist/
+artifacts/
+Data/
+.tools/
+*.user
+*.suo
+tools/*.zip
+Screenshots/

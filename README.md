@@ -1,6 +1,6 @@
 # LinkHub Tools and Updates
 
-This private repository manages LinkHub tools and version information. The first tool, LinkHub Updater, is maintained at the repository root; future tools can live in their own directories.
+This private repository manages LinkHub tools and version information. LinkHub Updater is maintained at the repository root. LinkHub App Manager has its own top-level project directory and release version stream.
 
 See [`linkhub-manifest.json`](linkhub-manifest.json) for version records. The Android APK remains publicly distributed through Cloudflare. This repository records its version and download URL but does not store the APK. LinkHub Updater still downloads the Android APK directly from Cloudflare; the manifest does not change client behavior.
 
@@ -45,5 +45,13 @@ The publish script stages files under `obj/stage` and creates a self-contained Z
 - **v1.8.1** fixed a startup crash caused by initializing a transparent progress-bar background in the wrong order.
 - **v1.8.2** highlighted setup-guide tap targets with blue frames and added tap-count instructions in all supported languages.
 - **v1.8.3** coalesces frequent parallel-download progress notifications and avoids unnecessary layout and redraw work, reducing interface flicker without limiting download concurrency.
+
+## LinkHub App Manager
+
+A portable Windows x64 utility for managing Android apps over USB and network ADB. Its source is in [`LinkHubAppManager/`](LinkHubAppManager/), and it is released independently from LinkHub Updater.
+
+On startup and when you click **Refresh devices**, App Manager checks current ADB devices, connects to endpoints advertised through ADB mDNS (`_adb-tls-connect._tcp` and `_adb._tcp`), and scans local IPv4 subnets on TCP port 5555 for legacy wireless ADB. ADB mDNS can reveal a wireless debugging connection port other than 5555. The subnet scan is limited to port 5555; it does not probe all ports. Manual IP/hostname and port fields remain available. Android Wireless debugging may require pairing and authorization in device settings; App Manager does not pair devices or change debugging settings.
+
+The current App Manager release is 1.3.0. Its tag and release title use the `linkhub-app-manager-` prefix so they do not collide with LinkHub Updater versions. See the [App Manager README](LinkHubAppManager/README.md) for usage and source build instructions.
 
 SHA-256 detects changes to the APK after it has been loaded. The tool does not include a vendor-signing-certificate allowlist. Device identification relies on the installed package, model, and serial number when available. If a serial number is unavailable, the tool cannot rule out a device swap with another unit of the same model. Real-device installation, reboot, and cross-model compatibility checks have not been completed.
