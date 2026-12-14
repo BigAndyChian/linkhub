@@ -1,48 +1,49 @@
-# LinkHub 工具与更新
+# LinkHub Tools and Updates
 
-这是 LinkHub 工具和版本信息的私有仓库。当前首个工具 LinkHub Updater 的源码位于仓库根目录；后续工具可各自放在独立目录。
+This private repository manages LinkHub tools and version information. The first tool, LinkHub Updater, is maintained at the repository root; future tools can live in their own directories.
 
-版本记录见 [`linkhub-manifest.json`](linkhub-manifest.json)。APK 文件仍由 Cloudflare 公开分发，本仓库只记录版本和下载地址，不保存 APK 文件。现有 Updater 仍直接从 Cloudflare 地址下载 APK；清单用于仓库中的版本管理，不会自动改变客户端行为。
+See [`linkhub-manifest.json`](linkhub-manifest.json) for version records. The Android APK remains publicly distributed through Cloudflare. This repository records its version and download URL but does not store the APK. LinkHub Updater still downloads the Android APK directly from Cloudflare; the manifest does not change client behavior.
 
 ## LinkHub Updater
 
-Windows x64 上的 LinkHub Android 应用升级工具。目标包名为 `com.linknlink.app.device.isg`，仅更新用户 0 已安装的应用，最多同时升级三台设备。
+A Windows x64 tool for updating the LinkHub Android app. Target package: `com.linknlink.app.device.isg`. It updates the app for Android user 0 and can update up to three devices at once.
 
-## 使用 1.8.2
+## Using version 1.8.3
 
-1. 将 ZIP 完整解压到可写目录，运行 LinkHubUpdater.exe。首次启动会按操作系统语言自动选择英语、西班牙语、法语、德语、意大利语、捷克语、匈牙利语、日语、韩语、繁体中文或简体中文；未匹配时使用英语。可在主窗口右上角的语言菜单手动切换，也可选“自动”恢复系统匹配。手动选择会保存在当前 Windows 用户的本地设置中。启动后会检查云端 APK，并自动发现 ADB 设备、mDNS 无线调试服务和局域网 5555 端口设备；也可手动连接。
-2. 在设备上开启无线调试。自动发现会定时重试，第二步可点「重新扫描」。需要手动连接时，查看无线调试页面中的 IP 地址和连接端口，在工具中分开填写；配对端口不能用于连接。第二步也可重复手动连接多台设备。
-3. 如需离线升级，点击「本地APK安装」并选择可信文件。加载后保留原文件，直到所有设备升级结束。选用本地包会取消本次在线下载，启动时仍会尝试访问服务器。
-4. 确认型号、地址和版本。单台可升级设备自动勾选；多台设备可点「全选」。按需取消默认勾选的「升级后切换到 TCP 调试端口 5555」。重启后是否保持取决于固件。
-5. 点击升级并等待版本复查完成。工具先用 ADB 文件同步把 APK 发送至设备临时目录，进度条显示实时传输百分比；随后写入 Android 安装会话并清理临时文件。升级时设备需要有足够空间暂存文件；失败时进度保留在实际完成位置，不会跳到 100%。
-6. 日志自动写入软件目录的 `log/LinkHubUpdater.log`，单个日志文件限制为 10 MB，超出后保留较新的记录。ZIP 请解压到可写目录。
+1. Extract the complete ZIP to a writable folder and run `LinkHubUpdater.exe`. On startup, the app checks the cloud APK and discovers ADB devices, mDNS wireless debugging services, and devices on LAN port 5555. You can also connect manually.
+2. Enable Wireless debugging on the device. Discovery retries automatically; click **Rescan** on step 2 to search again. For a manual connection, enter the device IP address and connection port in their separate fields. The pairing port is different from the connection port. You can manually connect multiple devices.
+3. For an offline update, click **Install local APK** and choose a trusted file. The app keeps the original file until updates finish. Selecting a local APK cancels the current online download; startup still attempts to check the server.
+4. Confirm each device model, address, and version. A single eligible device is selected automatically; click **Select all** to select multiple devices. Clear **Switch to TCP debugging on port 5555 after updating** if you do not want to enable that option. Whether it persists after reboot depends on device firmware.
+5. Click **Update** and wait for version verification to finish. The app sends the APK to a temporary device folder through ADB file sync, then installs it in an Android package session and removes the temporary file. The device needs enough free space to stage the APK. Failed updates keep the actual transfer progress instead of jumping to 100%.
+6. Logs are written to `log/LinkHubUpdater.log`. Each log file is limited to 10 MB, with newer entries retained. Extract the ZIP to a writable folder.
 
-点击「查看图文说明」后，可在同一窗口使用「上一步」「下一步」和「已完成」浏览设备设置截图。
+Click **Setup guide** to view the device setup screenshots in a window with **Previous**, **Next**, and **Done** controls.
 
-## 构建和隔离测试
+## Build and isolated checks
 
-在 Windows PowerShell 7 中从项目根目录运行以下命令。优先使用 `%LOCALAPPDATA%\LinkHubUpdater\dotnet` 中的 SDK，其次查找 PATH。SDK 版本范围见 global.json。
+Run these commands from the project root in Windows PowerShell 7. The build script prefers the SDK under `%LOCALAPPDATA%\LinkHubUpdater\dotnet`, then searches `PATH`. The supported SDK version is specified in `global.json`.
 
 ```powershell
 ./build.ps1 -Test
 ./build.ps1 -Test -Publish
 ```
 
-发布脚本在 obj/stage 使用独立目录，在 dist 生成自包含 ZIP。若同版本文件存在，脚本停止以保留原包。测试使用内存中的模拟 ADB、临时 APK 和未显示的窗口，不触发 Shown 事件或真实网络发现。
+The publish script stages files under `obj/stage` and creates a self-contained ZIP in `dist`. It stops if a ZIP with the same version already exists, preserving the existing package. Tests use an in-memory mock ADB, temporary APKs, and windows that are instantiated but not shown; they do not trigger real network discovery.
 
-## 版本与验证边界
+## Version history and validation limits
 
-- v1.2.0 为接手时的源码基线，原压缩包保留在 dist。
-- v1.3.0 加入配对、日志、安装前文件和设备复查。独立打包命令的 PowerShell 引号修正在之后的 54a1a72 提交中。
-- v1.4.0 加入本地 APK、手动连接和中英文界面。原有图文指南截图未改动。
-- v1.5.0 加入 APK 分段并发下载、断点续传和分段重试，保留 ETag 与 SHA-256 校验。
-- v1.6.0 调整图文说明和按钮，自动写入 10 MB 上限的日志，并使用 ADB 文件同步传输 APK。
-- v1.6.1 恢复自动发现与定时重试，同时保留手动连接和独立 IP/端口输入；不显示无线配对。
-- v1.6.2 接受 Android 安装会话返回的 `Success: streamed ... bytes` 成功格式，避免把已写入完整的升级文件误判为失败。
-- v1.6.3 读取 ADB 文件同步的实时传输百分比；升级失败时保留实际进度，不再强制显示 100%。
-- v1.7.0 加入系统语言自动匹配、手动语言切换和英语、西班牙语、法语、德语、意大利语、捷克语、匈牙利语、日语、韩语、繁体中文及原有简体中文界面翻译。
-- v1.8.0 更新为 Windows 11 风格的浅色界面，重排升级步骤、状态、设备列表和主要操作，并统一主窗口、手动连接对话框与图文说明的控件样式。
-- v1.8.1 修复主窗口启动时进度条透明背景初始化顺序导致的崩溃。
-- v1.8.2 在图文说明中用醒目蓝框标出版本号和无线调试触点，明确版本号需点按 7 次；无线调试仅在关闭时点按 1 次，已开启时保持不动。说明已同步到所有支持语言。
+- **v1.2.0** established the source baseline; the original ZIP is retained in `dist`.
+- **v1.3.0** added pairing, logging, and pre-install APK and device revalidation. A PowerShell quoting fix for standalone publishing followed in commit `54a1a72`.
+- **v1.4.0** added local APKs, manual connections, and Chinese and English interfaces. The original setup guide images were unchanged.
+- **v1.5.0** added parallel APK downloads, resumable transfers, and range retries while retaining ETag and SHA-256 checks.
+- **v1.6.0** refreshed the setup guide and buttons, added automatic 10 MB log rotation, and switched APK transfers to ADB file sync.
+- **v1.6.1** restored automatic discovery and timed retries while keeping manual connections and separate IP and port fields; wireless pairing is not shown.
+- **v1.6.2** accepted Android package-session responses in the `Success: streamed ... bytes` format, avoiding false failures after a complete transfer.
+- **v1.6.3** displayed actual ADB file-sync progress and retained the completed transfer amount when an update failed.
+- **v1.7.0** added system-language matching, manual language selection, and translations for English, Spanish, French, German, Italian, Czech, Hungarian, Japanese, Korean, Traditional Chinese, and Simplified Chinese.
+- **v1.8.0** introduced a Windows 11-inspired light interface and reorganized the update steps, device list, status, and main actions.
+- **v1.8.1** fixed a startup crash caused by initializing a transparent progress-bar background in the wrong order.
+- **v1.8.2** highlighted setup-guide tap targets with blue frames and added tap-count instructions in all supported languages.
+- **v1.8.3** coalesces frequent parallel-download progress notifications and avoids unnecessary layout and redraw work, reducing interface flicker without limiting download concurrency.
 
-文件的 SHA-256 用于检验加载后内容是否发生变化。工具未内置厂商签名证书白名单。设备识别依赖已安装包名，升级前复核型号和可用的序列号。序列号不可用时无法排除同型号设备互换。尚未完成真实设备安装、重启及跨型号兼容性验收。
+SHA-256 detects changes to the APK after it has been loaded. The tool does not include a vendor-signing-certificate allowlist. Device identification relies on the installed package, model, and serial number when available. If a serial number is unavailable, the tool cannot rule out a device swap with another unit of the same model. Real-device installation, reboot, and cross-model compatibility checks have not been completed.

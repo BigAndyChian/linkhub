@@ -140,6 +140,7 @@ internal sealed class AccentProgressBar : Control
         get => _style;
         set
         {
+            if (_style == value) return;
             _style = value;
             if (value == ProgressBarStyle.Marquee) _timer.Start();
             else _timer.Stop();
@@ -154,7 +155,9 @@ internal sealed class AccentProgressBar : Control
         get => _value;
         set
         {
-            _value = Math.Clamp(value, 0, 100);
+            int next = Math.Clamp(value, 0, 100);
+            if (_value == next) return;
+            _value = next;
             Invalidate();
         }
     }

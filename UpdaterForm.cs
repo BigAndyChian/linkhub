@@ -15,7 +15,11 @@ internal sealed class UpdaterForm : Form
     private readonly Label _connected = new() { AutoSize = true, ForeColor = UiTheme.Text };
     private readonly Label _versions = new() { AutoSize = true, MaximumSize = new Size(790, 0), ForeColor = UiTheme.Text };
     private readonly AccentProgressBar _bar = new() { Dock = DockStyle.Top, Height = 12 };
-    private readonly Label _meter = new() { AutoSize = true, ForeColor = UiTheme.Accent, Font = new Font("Segoe UI", 9, FontStyle.Bold) };
+    private readonly Label _meter = new()
+    {
+        AutoSize = false, Width = 520, Height = 24, TextAlign = ContentAlignment.MiddleLeft,
+        ForeColor = UiTheme.Accent, Font = new Font("Segoe UI", 9, FontStyle.Bold)
+    };
     private readonly WorkflowStepper _stepper = new() { Dock = DockStyle.Fill };
     private readonly SurfacePanel _summaryCard = new() { Dock = DockStyle.Fill, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Margin = new Padding(0, 0, 0, 12) };
     private readonly SurfacePanel _deviceCard = new() { Dock = DockStyle.Fill, Padding = new Padding(1), Margin = new Padding(0) };
@@ -415,9 +419,10 @@ internal sealed class UpdaterForm : Form
 
     private void Meter(int? value, string label)
     {
-        _bar.Style = value is null ? ProgressBarStyle.Marquee : ProgressBarStyle.Continuous;
-        if (value is int number) _bar.Value = number;
-        _meter.Text = label;
+        var style = value is null ? ProgressBarStyle.Marquee : ProgressBarStyle.Continuous;
+        if (_bar.Style != style) _bar.Style = style;
+        if (value is int number && _bar.Value != number) _bar.Value = number;
+        if (!string.Equals(_meter.Text, label, StringComparison.Ordinal)) _meter.Text = label;
     }
 
     private async Task DownloadAsync(string? localPath = null)
@@ -438,7 +443,8 @@ internal sealed class UpdaterForm : Form
                 if (operation != _downloadSource || _closing || !_busy || _page != 0) return;
                 string amount = $"{p.Bytes / 1048576d:N1} MB";
                 Meter(p.Percent, p.Percent is int percent ? LF("下载 {0}%   ·   {1}", "Downloading {0}%   ·   {1}", percent, amount) : LF("已下载 {0}", "Downloaded {0}", amount));
-                _status.Text = p.Percent is null ? L("服务器未提供文件总大小。", "The server did not report a file size.") : L("正在下载升级文件…", "Downloading update…");
+                string status = p.Percent is null ? L("服务器未提供文件总大小。", "The server did not report a file size.") : L("正在下载升级文件…", "Downloading update…");
+                if (!string.Equals(_status.Text, status, StringComparison.Ordinal)) _status.Text = status;
             });
             var apk = localPath == null
                 ? await UpdateFile.DownloadAsync(progress, operation.Token)

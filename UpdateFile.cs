@@ -196,13 +196,14 @@ internal sealed record UpdateFile(string Path, long Version, bool Reused, string
 
         var progressBytes = new long[count];
         var pending = new List<int>();
+        long lastProgressReportTick = -1;
         for (int i = 0; i < count; ++i)
         {
             long segmentLength = SegmentLength(i, total);
             if (completed[i]) Interlocked.Exchange(ref progressBytes[i], segmentLength);
             else pending.Add(i);
         }
-        ReportProgress();
+        ReportProgressForced();
         if (pending.Count == 0) return;
 
         await using var output = new FileStream(partial, FileMode.Open, FileAccess.Write, FileShare.Read,
@@ -246,9 +247,27 @@ internal sealed record UpdateFile(string Path, long Version, bool Reused, string
             throw;
         }
 
-        ReportProgress();
+        ReportProgressForced();
 
         void ReportProgress()
+        {
+            long now = Environment.TickCount64;
+            while (true)
+            {
+                long previous = Interlocked.Read(ref lastProgressReportTick);
+                if (previous >= 0 && now - previous < 150) return;
+                if (Interlocked.CompareExchange(ref lastProgressReportTick, now, previous) == previous) break;
+            }
+            EmitProgress();
+        }
+
+        void ReportProgressForced()
+        {
+            Interlocked.Exchange(ref lastProgressReportTick, Environment.TickCount64);
+            EmitProgress();
+        }
+
+        void EmitProgress()
         {
             long received = 0;
             for (int i = 0; i < progressBytes.Length; ++i) received += Interlocked.Read(ref progressBytes[i]);
