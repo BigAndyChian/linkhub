@@ -92,6 +92,13 @@ try
     {
         var cmd = string.Join(' ', args);
         calls.Add(cmd);
+        if (cmd.EndsWith("pm list packages --user 0 com.termux"))
+        {
+            if (mode == "queryError") throw new IOException("query error");
+            if (mode == "plugin" || (mode != "remains" && calls.Any(x => x.EndsWith("uninstall --user 0 com.termux"))))
+                return "package:com.termux.api";
+            return "package:com.termux";
+        }
         if (cmd.Contains("pm list users")) return mode switch
         {
             "multi" => "Users:\n UserInfo{0:Owner:13} running\n UserInfo{10:Guest:4}",
@@ -162,6 +169,26 @@ try
         Check((commit >= 0) == (scenario is "commit" or "ok") && (commit < 0 || commit > remove), "commit guard " + scenario);
         if (scenario != "ok" && calls.Any(x => x.Contains("install-create")))
             Check(calls.Any(x => x.Contains("install-abandon")), "discard session " + scenario);
+    }
+    const string uninstallTermux = "pm uninstall --user 0 com.termux";
+    foreach (var scenario in new[] { "ok", "keep", "plugin", "queryError", "commit", "stale", "uninstall", "remains" })
+    {
+        mode = scenario;
+        calls.Clear();
+        var detected = await adb.IdentifyAsync(device.Endpoint, default);
+        Check(detected.HasTermux == (mode is not ("plugin" or "queryError")), "exact Termux lookup " + mode);
+        Task<string?> Update() => adb.UpgradeAsync(detected, file, false, new Progress<int>(), new Progress<string>(),
+            default, removeTermux: mode != "keep");
+        if (mode is "commit" or "stale") await Reject<IOException>(Update, "Termux update " + mode);
+        else Check(((await Update()) != null) == (mode is "uninstall" or "remains"), "Termux warning " + mode);
+        var removal = calls.FindIndex(x => x.EndsWith(uninstallTermux));
+        Check((removal >= 0) == (mode is "ok" or "uninstall" or "remains"), "Termux guard " + mode);
+        if (removal >= 0)
+        {
+            int commitIndex = calls.FindIndex(x => x.Contains("install-commit"));
+            Check(commitIndex >= 0 && calls.FindIndex(commitIndex, x => x.Contains("--show-versioncode")) is var v &&
+                v > commitIndex && v < removal, "verify before Termux removal");
+        }
     }
     var pairing = new Adb(async (args, ct, seconds, input) =>
     {

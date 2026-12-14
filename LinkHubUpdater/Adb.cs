@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 
 namespace LinkHubUpdater;
 
-internal sealed record Device(string Endpoint, string Model, long Version, string Serial = "");
+internal sealed record Device(string Endpoint, string Model, long Version, string Serial = "", bool HasTermux = false);
 
 internal delegate Task<string> AdbCommand(string[] args, CancellationToken cancellation, int seconds = 12,
     Func<Stream, CancellationToken, Task>? writeInput = null);
@@ -224,7 +224,13 @@ internal sealed class Adb
             throw new IOException(L("配对失败，请重新检查配对端口和配对码。", "Pairing failed. Check the pairing port and code."));
     }
 
-    internal async Task<Device> IdentifyAsync(string endpoint, CancellationToken ct)
+    private async Task<bool> HasTermuxAsync(string endpoint, CancellationToken ct)
+    {
+        var output = await Shell(endpoint, ct, "pm", "list", "packages", "--user", "0", "com.termux");
+        return output.Split('\n', StringSplitOptions.TrimEntries).Contains("package:com.termux");
+    }
+
+    internal async Task<Device> IdentifyAsync(string endpoint, CancellationToken ct, bool checkTermux = true)
     {
         var connection = await RunAsync(["connect", endpoint], ct, 8);
         if (connection.Contains("failed", StringComparison.OrdinalIgnoreCase) ||
@@ -233,7 +239,13 @@ internal sealed class Adb
         long version = await VersionAsync(endpoint, ct);
         string model = await Shell(endpoint, ct, "getprop", "ro.product.model");
         string serial = (await Shell(endpoint, ct, "getprop", "ro.serialno")).Trim();
-        return new(endpoint, model.Split('\n')[0].Trim(), version, serial);
+        bool hasTermux = false;
+        if (checkTermux)
+        {
+            try { hasTermux = await HasTermuxAsync(endpoint, ct); }
+            catch (IOException ex) { Diagnostics.Record(endpoint, "Termux detection: " + ex.Message); }
+        }
+        return new(endpoint, model.Split('\n')[0].Trim(), version, serial, hasTermux);
     }
 
     private async Task<long> VersionAsync(string endpoint, CancellationToken ct)
@@ -258,13 +270,13 @@ internal sealed class Adb
     }
 
     public async Task<string?> UpgradeAsync(Device device, UpdateFile apk, bool fixedPort,
-        IProgress<int> percent, IProgress<string> stage, CancellationToken ct, Func<Device, bool>? confirmClean = null)
+        IProgress<int> percent, IProgress<string> stage, CancellationToken ct, Func<Device, bool>? confirmClean = null, bool removeTermux = false)
     {
         string endpoint = device.Endpoint;
         long apkLength;
         await using (var verified = await apk.OpenVerifiedAsync(ct))
             apkLength = verified.Length;
-        var live = await IdentifyAsync(endpoint, ct);
+        var live = await IdentifyAsync(endpoint, ct, false);
         if (string.IsNullOrWhiteSpace(live.Serial) || live.Serial == "unknown")
             Diagnostics.Record(endpoint, L("无法确认序列号，仅核对型号和应用版本。", "Serial unavailable. Checking model and app version only."));
         if (live.Model != device.Model || live.Serial != device.Serial || string.IsNullOrWhiteSpace(live.Model))
@@ -303,7 +315,7 @@ internal sealed class Adb
             {
                 if (!confirmClean(live)) throw new OperationCanceledException();
                 await CheckCleanInstallAsync(live, ct);
-                if (await IdentifyAsync(endpoint, ct) != live)
+                if (await IdentifyAsync(endpoint, ct, false) != live)
                     throw new IOException(L("设备身份已变化，请重新扫描。", "Device identity changed. Rescan before updating."));
                 stage.Report(L("正在卸载旧版", "Uninstalling previous version"));
                 RequireSuccess(await RunAsync(["-s", endpoint, "shell", "pm", "uninstall", "--user", "0", UpdateFile.Package], ct, 120));
@@ -358,6 +370,28 @@ internal sealed class Adb
             catch (IOException) { warning = L("已验证新版本，但启动 App 失败。", "Verified, but the app failed to launch."); }
         }
 
+        // Finish cleanup before tcpip restarts the ADB transport.
+        if (removeTermux && device.HasTermux)
+        {
+            try
+            {
+                if (await HasTermuxAsync(endpoint, ct))
+                {
+                    var verified = await IdentifyAsync(endpoint, ct, false);
+                    if (verified != (live with { Version = apk.Version }))
+                        throw new IOException("Device identity changed before Termux removal.");
+                    RequireSuccess(await RunAsync(["-s", endpoint, "shell", "pm", "uninstall", "--user", "0", "com.termux"], ct, 120));
+                    if (await HasTermuxAsync(endpoint, ct)) throw new IOException("Termux is still installed.");
+                    Diagnostics.Record(endpoint, "Removed com.termux for user 0.");
+                }
+            }
+            catch (Exception ex) when (ex is IOException or System.ComponentModel.Win32Exception)
+            {
+                Diagnostics.Record(endpoint, "Termux removal: " + ex.Message);
+                warning = (L("LinkHub 已升级，未能确认 Termux 已删除。", "LinkHub updated. Termux removal could not be verified.") + " " + warning).Trim();
+            }
+        }
+
         if (fixedPort && IPEndPoint.Parse(endpoint).Port != 5555)
         {
             stage.Report(L("正在配置并验证端口 5555", "Configuring and verifying port 5555"));
@@ -372,7 +406,7 @@ internal sealed class Adb
                     await Task.Delay(500, ct);
                     try
                     {
-                        var check = await IdentifyAsync(fixedEndpoint, ct);
+                        var check = await IdentifyAsync(fixedEndpoint, ct, false);
                         connected = check.Version == apk.Version && check.Serial == live.Serial && check.Model == live.Model;
                     }
                     catch (IOException) { }

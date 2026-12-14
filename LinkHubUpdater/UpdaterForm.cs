@@ -26,6 +26,13 @@ internal sealed partial class UpdaterForm : Form
     private readonly Label _languageLabel = new() { AutoSize = true, Margin = new Padding(0, 7, 4, 0) };
     private readonly ComboBox _language = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200, Margin = new Padding(0, 1, 2, 0) };
     private static string CleanLabel => L("全新安装（卸载旧版并删除应用数据）", "Clean install (uninstall and delete app data)");
+    private static string TermuxPrompt => L("找到旧版本Termux，LinkHub已不需要该服务，是否删除？（若有数据请事先备份）",
+        "Old Termux found. LinkHub no longer needs this service. Remove it? Back up your data first.");
+    private static string TermuxHeader => L("删除 Termux", "Remove Termux");
+    private readonly Label _termuxNote = new() { Text = TermuxPrompt, AutoSize = true, ForeColor = Color.FromArgb(158, 61, 29), Margin = new Padding(3, 5, 3, 2) };
+    private readonly DataGridViewCheckBoxColumn _termux = new() { HeaderText = TermuxHeader, FillWeight = 85, SortMode = DataGridViewColumnSortMode.NotSortable };
+    private readonly HashSet<string> _keepTermux = new(StringComparer.Ordinal);
+    private static string KeyFor(Device d) => string.IsNullOrWhiteSpace(d.Serial) || d.Serial == "unknown" ? d.Endpoint : d.Serial;
     private readonly CheckBox _clean = new() { AutoSize = true, Text = CleanLabel, ForeColor = Color.FromArgb(158, 61, 29), Margin = new Padding(3, 8, 3, 2) };
     private readonly CheckBox _fixedPort = new() { AutoSize = true, Checked = true, Text = L("升级后切换到 TCP 调试端口 5555", "Switch to TCP debugging on port 5555 after updating") };
     private readonly Label _portNote = new()
@@ -89,6 +96,8 @@ internal sealed partial class UpdaterForm : Form
         _grid.Columns.Add(new DataGridViewCheckBoxColumn { HeaderText = L("选择", "Select"), FillWeight = 54, SortMode = DataGridViewColumnSortMode.NotSortable });
         foreach (var (name, weight) in new[] { ("LinkHub", 70), (L("IP 和端口", "IP and port"), 115), (L("版本比对", "Versions"), 116), (L("状态", "Status"), 185) })
             _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = name, FillWeight = weight, ReadOnly = true, SortMode = DataGridViewColumnSortMode.NotSortable });
+        _grid.Columns.Add(_termux);
+        _termux.HeaderCell.Style.Alignment = _termux.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
         _grid.EnableHeadersVisualStyles = false;
         _grid.BorderStyle = BorderStyle.None;
         _grid.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
@@ -122,7 +131,13 @@ internal sealed partial class UpdaterForm : Form
         };
         _grid.CellValueChanged += (_, e) =>
         {
-            if (!_changingRows && e.ColumnIndex == 0 && e.RowIndex >= 0) RefreshChecks();
+            if (_changingRows || e.RowIndex < 0) return;
+            if (e.ColumnIndex == 0) RefreshChecks();
+            if (e.ColumnIndex == _termux.Index && _grid.Rows[e.RowIndex].Tag is Device d)
+            {
+                if (_grid.Rows[e.RowIndex].Cells[e.ColumnIndex].Value is true) _keepTermux.Remove(KeyFor(d));
+                else _keepTermux.Add(KeyFor(d));
+            }
         };
         _grid.CellToolTipTextNeeded += (_, e) =>
         {
@@ -162,7 +177,7 @@ internal sealed partial class UpdaterForm : Form
         for (int i = 0; i < 4; i++) summaryLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         _message.Margin = new Padding(0, 0, 0, 8);
         var checks = Stack(_download, _connected, _versions);
-        var options = Stack(_fixedPort, _portNote, _clean);
+        var options = Stack(_fixedPort, _portNote, _clean, _termuxNote);
         var progress = Stack(_bar, _meter, _status);
         checks.Margin = new Padding(0, 6, 0, 6);
         options.Margin = new Padding(0, 8, 0, 6);
@@ -185,7 +200,7 @@ internal sealed partial class UpdaterForm : Form
             int width = Math.Max(1, layout.ClientSize.Width - layout.Padding.Horizontal - buttons.Margin.Horizontal);
             buttons.MaximumSize = new Size(width, 0);
             int wrap = Math.Max(1, width - _summaryCard.Padding.Horizontal - LogicalToDeviceUnits(20));
-            foreach (var label in new[] { _message, _connected, _versions, _status, _portNote })
+            foreach (var label in new[] { _message, _connected, _versions, _status, _portNote, _termuxNote })
                 label.MaximumSize = new Size(wrap, 0);
         };
         buttons.Controls.AddRange([_next, _secondary, _selectAll, _guide, _manual, _local]);
@@ -297,7 +312,7 @@ internal sealed partial class UpdaterForm : Form
         foreach (DataGridViewColumn column in _grid.Columns)
         {
             int title = TextRenderer.MeasureText(column.HeaderText, header).Width + Px(24);
-            column.MinimumWidth = Math.Max(title, Px(new[] { 78, 105, 160, 138, 190 }[column.Index]));
+            column.MinimumWidth = Math.Max(title, Px(new[] { 78, 105, 160, 138, 190, 105 }[column.Index]));
         }
         _grid.ColumnHeadersHeight = Px(40);
         _grid.RowTemplate.Height = Px(44);
@@ -371,6 +386,8 @@ internal sealed partial class UpdaterForm : Form
         bool marquee = _bar.Style == ProgressBarStyle.Marquee;
 
         Text = $"LinkHub Updater {typeof(UpdaterForm).Assembly.GetName().Version?.ToString(3)}";
+        _termuxNote.Text = TermuxPrompt;
+        _termux.HeaderText = TermuxHeader;
         _clean.Text = CleanLabel;
         _fixedPort.Text = L("升级后切换到 TCP 调试端口 5555", "Switch to TCP debugging on port 5555 after updating");
         _portNote.Text = L("启用 5555 会使用传统 TCP 调试。重启后是否保持开启由设备固件决定。", "Port 5555 uses legacy TCP debugging. Persistence after a reboot depends on the firmware.");
@@ -425,6 +442,7 @@ internal sealed partial class UpdaterForm : Form
         _grid.Visible = true;
         _grid.ReadOnly = _page >= 2;
         _grid.Columns[0].Visible = _page == 1;
+        _termuxNote.Visible = _termux.Visible = _page == 1 && _grid.Rows.Cast<DataGridViewRow>().Any(r => r.Tag is Device { HasTermux: true });
         _clean.Visible = _fixedPort.Visible = _portNote.Visible = _page == 1;
         _connected.Visible = _page <= 1;
         _versions.Visible = _page == 1;
@@ -672,6 +690,17 @@ internal sealed partial class UpdaterForm : Form
             var row = _grid.Rows[index];
             row.Tag = device;
             row.Cells[0].ReadOnly = !eligible;
+            if (!device.HasTermux)
+            {
+                row.Cells[_termux.Index] = new DataGridViewTextBoxCell();
+                row.Cells[_termux.Index].ReadOnly = true;
+                row.Cells[_termux.Index].Value = "—";
+            }
+            else
+            {
+                row.Cells[_termux.Index].Value = eligible && !_keepTermux.Contains(KeyFor(device));
+                row.Cells[_termux.Index].ReadOnly = !eligible;
+            }
         }
         _status.Text = devices.Count == 0
             ? L("尚未连接设备。请使用手动连接填写设备 IP 和端口。", "No devices connected. Use Manual connection to enter an IP and port.")
@@ -684,6 +713,7 @@ internal sealed partial class UpdaterForm : Form
         if (_busy || _apk is not { } apk) return;
         var rows = Selected();
         if (rows.Length == 0) return;
+        var removals = rows.Where(r => r.Cells[_termux.Index].Value is true).ToHashSet();
         bool fixedPort = _fixedPort.Checked;
         bool clean = _clean.Checked;
         bool ConfirmClean(Device target) => MessageBox.Show(this,
@@ -745,7 +775,7 @@ internal sealed partial class UpdaterForm : Form
                         Meter(total, LF("升级 {0}%", "Updating {0}%", total));
                     }
                 });
-                string? warning = await _adb.UpgradeAsync(device, apk, fixedPort, progress, stage, _lifetime.Token, clean ? ConfirmClean : null);
+                string? warning = await _adb.UpgradeAsync(device, apk, fixedPort, progress, stage, _lifetime.Token, clean ? ConfirmClean : null, removals.Contains(row));
                 ++succeeded;
                 if (warning is not null) ++warnings;
                 completedSuccessfully = true;
