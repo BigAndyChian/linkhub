@@ -163,10 +163,10 @@ internal sealed class AccentProgressBar : Control
     {
         Height = 12;
         MinimumSize = new Size(30, 12);
-        BackColor = Color.Transparent;
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
                  ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw |
                  ControlStyles.SupportsTransparentBackColor, true);
+        BackColor = Color.Transparent;
         _timer.Tick += (_, _) =>
         {
             _marqueeOffset = (_marqueeOffset + 9) % Math.Max(1, Width + Width / 3);
