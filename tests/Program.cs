@@ -25,14 +25,12 @@ var thread = new Thread(() =>
             // Never show the form. The Shown event starts live discovery.
             using var main = new UpdaterForm();
             using var guide = new SetupGuide();
-            using var pair = new ConnectionDialog();
-            using var direct = new ConnectionDialog(false);
+            using var connection = new ConnectionDialog();
             Check(guide.Text == (zh ? "开启无线调试" : "Wireless debugging"), locale + " embedded guide");
-            Check(pair.Text == (zh ? "无线配对" : "Pair") && direct.Text == (zh ? "手动连接" : "Connect"),
-                locale + " connection dialogs");
+            Check(connection.Text == (zh ? "手动连接" : "Manual connection"), locale + " manual connection dialog");
             var layout = main.Controls.OfType<TableLayoutPanel>().Single();
             var buttons = layout.Controls.OfType<FlowLayoutPanel>().Single();
-            Check(buttons.Controls.OfType<Button>().Any(b => b.Text == (zh ? "本地 APK" : "Local APK")),
+            Check(buttons.Controls.OfType<Button>().Any(b => b.Text == (zh ? "本地APK安装" : "Install local APK")),
                 locale + " local APK button");
         }
     }
@@ -102,11 +100,18 @@ try
         if (cmd.Contains("ro.product.model")) return mode == "changed" ? "Other" : "LinkHub";
         if (cmd.Contains("ro.serialno")) return mode == "serial" ? "S2" : "S";
         if (cmd.Contains("install-create")) return "Success: created install session [42]";
+        if (cmd.Contains(" push "))
+        {
+            sink.SetLength(0);
+            sink.Position = 0;
+            await using var source = File.OpenRead(args[3]);
+            await source.CopyToAsync(sink, ct);
+            return "1 file pushed";
+        }
         if (cmd.Contains("install-write"))
         {
             if (mode == "write") throw new IOException("write interrupted");
-            await input!(sink, ct);
-            return "Success";
+            return $"Success: streamed {sink.Length} bytes";
         }
         if (cmd.Contains("install-commit")) return mode == "commit" ? "Failure" : "Success";
         if (cmd.Contains("resolve-activity")) return mode == "missing" ? "" : UpdateFile.Package + "/.Main";

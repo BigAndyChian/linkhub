@@ -4,40 +4,67 @@ namespace LinkHubUpdater;
 
 internal sealed class ConnectionDialog : Form
 {
-    private readonly TextBox _address = new() { Width = 390, PlaceholderText = "192.168.1.100:37001" };
-    private readonly TextBox _code = new() { Width = 180, MaxLength = 6, UseSystemPasswordChar = true };
+    private readonly TextBox _ip = new() { Width = 220, PlaceholderText = "192.168.1.100", BorderStyle = BorderStyle.FixedSingle };
+    private readonly TextBox _port = new() { Width = 92, PlaceholderText = "37001", MaxLength = 5, BorderStyle = BorderStyle.FixedSingle };
     public string Endpoint { get; private set; } = "";
-    public string Code => _code.Text;
 
-    public ConnectionDialog(bool pair = true)
+    public ConnectionDialog()
     {
-        Text = pair ? L("无线配对", "Pair") : L("手动连接", "Connect");
+        Text = L("手动连接", "Manual connection");
         StartPosition = FormStartPosition.CenterParent;
         FormBorderStyle = FormBorderStyle.FixedDialog;
         MinimizeBox = MaximizeBox = false;
+        BackColor = UiTheme.Canvas;
+        ForeColor = UiTheme.Text;
+        Font = UiTheme.CreateBodyFont(10f);
         AutoSize = true;
         AutoSizeMode = AutoSizeMode.GrowAndShrink;
-        var panel = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.TopDown,
-            WrapContents = false, Padding = new Padding(14) };
-        panel.Controls.Add(new Label { AutoSize = true, MaximumSize = new Size(390, 0),
-            Text = pair ? L("在无线调试中选择「使用配对码配对设备」，填写弹窗中的 IP:配对端口和六位配对码。", "Under Wireless debugging, choose Pair device with pairing code. Enter the IP:pairing port and six-digit code from the popup.") : L("输入无线调试首页的 IP:连接端口，不能使用配对端口。已使用传统 TCP 调试的设备可填 5555 端口。", "Enter the IP:connection port on the Wireless debugging screen. The pairing port is separate. For legacy TCP debugging, use port 5555.") });
-        panel.Controls.Add(_address);
-        _code.PlaceholderText = L("六位配对码", "Six-digit code");
-        if (pair) panel.Controls.Add(_code);
-        var ok = new Button { Text = pair ? L("配对", "Pair") : L("连接", "Connect"), AutoSize = true };
+
+        var card = new SurfacePanel { AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Margin = new Padding(16), Padding = new Padding(22) };
+        var panel = new FlowLayoutPanel
+        {
+            AutoSize = true,
+            FlowDirection = FlowDirection.TopDown,
+            WrapContents = false,
+            BackColor = Color.Transparent,
+            Margin = new Padding(0)
+        };
+        panel.Controls.Add(new Label
+        {
+            AutoSize = true,
+            MaximumSize = new Size(450, 0),
+            ForeColor = UiTheme.Muted,
+            Margin = new Padding(0, 0, 0, 6),
+            Text = L("在设备的无线调试页面查看 IP 地址和连接端口，分别填写。不要填写配对端口。", "On the device's Wireless debugging screen, enter the IP address and connection port in separate fields. Do not use the pairing port.")
+        });
+
+        _ip.Font = _port.Font = UiTheme.CreateBodyFont(10f);
+        _ip.ForeColor = _port.ForeColor = UiTheme.Text;
+        _ip.Margin = _port.Margin = new Padding(0, 2, 0, 2);
+        var fields = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0, 8, 0, 12), BackColor = Color.Transparent };
+        fields.Controls.Add(new Label { Text = L("IP 地址", "IP address"), AutoSize = true, Anchor = AnchorStyles.Left, ForeColor = UiTheme.Muted, Margin = new Padding(0, 8, 8, 0) });
+        fields.Controls.Add(_ip);
+        fields.Controls.Add(new Label { Text = L("端口", "Port"), AutoSize = true, Anchor = AnchorStyles.Left, ForeColor = UiTheme.Muted, Margin = new Padding(16, 8, 8, 0) });
+        fields.Controls.Add(_port);
+        panel.Controls.Add(fields);
+
+        var ok = new FluentButton { Text = L("连接", "Connect"), AutoSize = true };
+        UiTheme.StylePrimary(ok);
         ok.Click += (_, _) =>
         {
-            if (!IPEndPoint.TryParse(_address.Text.Trim(), out var ep) || ep.Port == 0 ||
-                pair && !System.Text.RegularExpressions.Regex.IsMatch(Code, "^[0-9]{6}$"))
+            if (!IPAddress.TryParse(_ip.Text.Trim(), out var address) ||
+                !int.TryParse(_port.Text.Trim(), out int port) || port is < 1 or > 65535)
             {
-                MessageBox.Show(this, pair ? L("请检查 IP 地址、端口及配对码。", "Check the IP address, port and pairing code.") : L("请检查 IP 地址和端口。", "Check the IP address and port."));
+                MessageBox.Show(this, L("请检查 IP 地址和端口（1–65535）。", "Enter a valid IP address and port (1–65535)."));
                 return;
             }
-            Endpoint = ep.ToString();
+
+            Endpoint = new IPEndPoint(address, port).ToString();
             DialogResult = DialogResult.OK;
         };
         panel.Controls.Add(ok);
         AcceptButton = ok;
-        Controls.Add(panel);
+        card.Controls.Add(panel);
+        Controls.Add(card);
     }
 }

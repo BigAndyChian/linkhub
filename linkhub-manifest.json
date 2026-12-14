@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "lastUpdated": "2026-12-14",
+  "tools": [
+    {
+      "id": "linkhub-updater",
+      "name": "LinkHub Updater",
+      "version": "1.8.0",
+      "projectFile": "LinkHubUpdater.csproj",
+      "buildCommand": "./build.ps1 -Test -Publish"
+    }
+  ],
+  "androidApks": [
+    {
+      "id": "linkhub-android-app",
+      "name": "LinkHub Android App",
+      "versionCode": 22001,
+      "fileName": "latest.apk",
+      "url": "https://files.bestcon.net.cn/LinkHub/updates/latest.apk",
+      "distribution": "Cloudflare",
+      "storedInRepository": false
+    }
+  ]
+}

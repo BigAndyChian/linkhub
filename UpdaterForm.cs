@@ -6,14 +6,21 @@ internal sealed class UpdaterForm : Form
 {
     private readonly Adb _adb = new();
     private readonly CancellationTokenSource _lifetime = new();
-    private readonly Label _title = new() { AutoSize = true, Font = new Font("Segoe UI", 22, FontStyle.Bold) };
-    private readonly Label _message = new() { AutoSize = true, MaximumSize = new Size(680, 0) };
-    private readonly Label _status = new() { AutoSize = true, MaximumSize = new Size(680, 0) };
-    private readonly Label _download = new() { AutoSize = true };
-    private readonly Label _connected = new() { AutoSize = true };
-    private readonly Label _versions = new() { AutoSize = true, MaximumSize = new Size(680, 0) };
-    private readonly ProgressBar _bar = new() { Dock = DockStyle.Top, Height = 16 };
-    private readonly Label _meter = new() { AutoSize = true };
+    private readonly Label _title = new() { AutoSize = true, Font = new Font("Segoe UI", 24, FontStyle.Bold), ForeColor = UiTheme.Text };
+    private readonly Label _versionBadge = new() { AutoSize = true, BackColor = UiTheme.AccentSoft, ForeColor = UiTheme.Accent, Padding = new Padding(8, 4, 8, 4), Font = new Font("Segoe UI", 9, FontStyle.Bold) };
+    private readonly PictureBox _brandIcon = new() { Size = new Size(38, 38), SizeMode = PictureBoxSizeMode.Zoom, Margin = new Padding(0, 1, 10, 0) };
+    private readonly Label _message = new() { AutoSize = true, MaximumSize = new Size(790, 0), ForeColor = UiTheme.Muted };
+    private readonly Label _status = new() { AutoSize = true, MaximumSize = new Size(790, 0), ForeColor = UiTheme.Muted };
+    private readonly Label _download = new() { AutoSize = true, ForeColor = UiTheme.Text };
+    private readonly Label _connected = new() { AutoSize = true, ForeColor = UiTheme.Text };
+    private readonly Label _versions = new() { AutoSize = true, MaximumSize = new Size(790, 0), ForeColor = UiTheme.Text };
+    private readonly AccentProgressBar _bar = new() { Dock = DockStyle.Top, Height = 12 };
+    private readonly Label _meter = new() { AutoSize = true, ForeColor = UiTheme.Accent, Font = new Font("Segoe UI", 9, FontStyle.Bold) };
+    private readonly WorkflowStepper _stepper = new() { Dock = DockStyle.Fill };
+    private readonly SurfacePanel _summaryCard = new() { Dock = DockStyle.Fill, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Margin = new Padding(0, 0, 0, 12) };
+    private readonly SurfacePanel _deviceCard = new() { Dock = DockStyle.Fill, Padding = new Padding(1), Margin = new Padding(0) };
+    private readonly Label _languageLabel = new() { AutoSize = true, Margin = new Padding(0, 7, 4, 0) };
+    private readonly ComboBox _language = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200, Margin = new Padding(0, 1, 2, 0) };
     private readonly CheckBox _fixedPort = new() { AutoSize = true, Checked = true, Text = L("升级后切换到 TCP 调试端口 5555", "Switch to TCP debugging on port 5555 after updating") };
     private readonly Label _portNote = new()
     {
@@ -26,40 +33,78 @@ internal sealed class UpdaterForm : Form
         AllowUserToAddRows = false, AllowUserToDeleteRows = false, AllowUserToResizeRows = false,
         AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill, SelectionMode = DataGridViewSelectionMode.FullRowSelect
     };
-    private readonly Button _next = new() { AutoSize = true, MinimumSize = new Size(108, 34) };
-    private readonly Button _secondary = new() { AutoSize = true, MinimumSize = new Size(108, 34) };
-    private readonly Button _selectAll = new() { AutoSize = true, MinimumSize = new Size(85, 34), Text = L("全选可升级设备", "Select eligible") };
-    private readonly Button _pair = new() { AutoSize = true, Text = L("无线配对", "Pair") };
-    private readonly Button _export = new() { AutoSize = true, Text = L("导出日志", "Export log") };
-    private readonly Button _guide = new() { AutoSize = true, MinimumSize = new Size(125, 34), Text = L("查看图文说明", "Setup guide") };
+    private readonly FluentButton _next = new() { AutoSize = true, MinimumSize = new Size(108, 34) };
+    private readonly FluentButton _secondary = new() { AutoSize = true, MinimumSize = new Size(108, 34) };
+    private readonly FluentButton _selectAll = new() { AutoSize = true, MinimumSize = new Size(85, 34), Text = L("全选", "Select all") };
+    private readonly FluentButton _guide = new() { AutoSize = true, MinimumSize = new Size(125, 34), Text = L("查看图文说明", "Setup guide") };
     private readonly System.Windows.Forms.Timer _detectionTimer = new() { Interval = 8_000 };
     private IReadOnlyList<Device> _detected = Array.Empty<Device>();
     private Task<IReadOnlyList<Device>>? _activeDiscovery;
-    private string _initialConnection = L("○  正在检测无线调试连接…", "○  Checking wireless debugging…");
+    private Func<string> _initialConnection = () => L("○  正在检测无线调试连接…", "○  Checking wireless debugging connections…");
     private bool _detecting;
+    private bool _changingLanguage;
+    private int _manualConnectionGeneration;
     private UpdateFile? _apk;
     private int _page;
     private bool _busy;
     private bool _closing;
-    private bool _manualMode;
     private CancellationTokenSource? _downloadSource;
-    private readonly Button _local = new() { AutoSize = true, Text = L("本地 APK", "Local APK") };
-    private readonly Button _manual = new() { AutoSize = true, Text = L("手动连接", "Connect") };
+    private readonly FluentButton _local = new() { AutoSize = true, Text = L("本地APK安装", "Install local APK") };
+    private readonly FluentButton _manual = new() { AutoSize = true, Text = L("手动连接", "Manual connection") };
 
     public UpdaterForm()
     {
         Text = $"LinkHub Updater {typeof(UpdaterForm).Assembly.GetName().Version?.ToString(3)}";
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
-        Font = new Font("Microsoft YaHei UI", 10f);
-        ClientSize = new Size(740, 530);
-        MinimumSize = new Size(710, 520);
+        if (Icon is not null) _brandIcon.Image = Icon.ToBitmap();
+        Font = UiTheme.CreateBodyFont(10f);
+        ClientSize = new Size(920, 680);
+        MinimumSize = new Size(820, 620);
         StartPosition = FormStartPosition.CenterScreen;
-        BackColor = Color.FromArgb(246, 248, 251);
-        ForeColor = Color.FromArgb(25, 46, 75);
+        BackColor = UiTheme.Canvas;
+        ForeColor = UiTheme.Text;
+        Padding = new Padding(0);
+        _language.FlatStyle = FlatStyle.Flat;
+        _language.BackColor = Color.White;
+        _language.ForeColor = UiTheme.Text;
+        _language.Font = UiTheme.CreateBodyFont(9.5f);
+        _language.DropDownWidth = 208;
+        _fixedPort.FlatStyle = FlatStyle.Flat;
+        _fixedPort.ForeColor = UiTheme.Text;
+        _fixedPort.Font = UiTheme.CreateBodyFont(10f, FontStyle.Bold);
+        _portNote.ForeColor = UiTheme.Muted;
+        _portNote.MaximumSize = new Size(790, 0);
+        _title.Margin = new Padding(0, 1, 10, 0);
+        _versionBadge.Margin = new Padding(4, 10, 0, 0);
 
         _grid.Columns.Add(new DataGridViewCheckBoxColumn { HeaderText = L("选择", "Select"), FillWeight = 35, SortMode = DataGridViewColumnSortMode.NotSortable });
         foreach (var (name, weight) in new[] { ("LinkHub", 70), (L("IP 和端口", "IP and port"), 115), (L("版本比对", "Versions"), 116), (L("状态", "Status"), 185) })
             _grid.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = name, FillWeight = weight, ReadOnly = true, SortMode = DataGridViewColumnSortMode.NotSortable });
+        _grid.EnableHeadersVisualStyles = false;
+        _grid.BorderStyle = BorderStyle.None;
+        _grid.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
+        _grid.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
+        _grid.ColumnHeadersHeight = 42;
+        _grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
+        _grid.RowTemplate.Height = 46;
+        _grid.RowTemplate.DefaultCellStyle.Padding = new Padding(10, 6, 10, 6);
+        _grid.BackgroundColor = Color.White;
+        _grid.GridColor = UiTheme.Border;
+        _grid.Font = UiTheme.CreateBodyFont(9.5f);
+        _grid.DefaultCellStyle.BackColor = Color.White;
+        _grid.DefaultCellStyle.ForeColor = UiTheme.Text;
+        _grid.DefaultCellStyle.SelectionBackColor = UiTheme.AccentSoft;
+        _grid.DefaultCellStyle.SelectionForeColor = UiTheme.Text;
+        _grid.DefaultCellStyle.Padding = new Padding(10, 6, 10, 6);
+        _grid.AlternatingRowsDefaultCellStyle.BackColor = Color.FromArgb(251, 252, 254);
+        _grid.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(246, 248, 251);
+        _grid.ColumnHeadersDefaultCellStyle.ForeColor = UiTheme.Muted;
+        _grid.ColumnHeadersDefaultCellStyle.Font = UiTheme.CreateBodyFont(9f, FontStyle.Bold);
+        _grid.ColumnHeadersDefaultCellStyle.SelectionBackColor = Color.FromArgb(246, 248, 251);
+        _grid.ColumnHeadersDefaultCellStyle.SelectionForeColor = UiTheme.Muted;
+        _grid.RowHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
+        _grid.Columns[0].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+        ((DataGridViewCheckBoxColumn)_grid.Columns[0]).FlatStyle = FlatStyle.Flat;
         _grid.CurrentCellDirtyStateChanged += (_, _) =>
         {
             if (_grid.IsCurrentCellDirty) _grid.CommitEdit(DataGridViewDataErrorContexts.Commit);
@@ -73,94 +118,83 @@ internal sealed class UpdaterForm : Form
 
         var layout = new TableLayoutPanel
         {
-            Dock = DockStyle.Fill, Padding = new Padding(24, 16, 24, 12), ColumnCount = 1, RowCount = 7
+            Dock = DockStyle.Fill, Padding = new Padding(28, 20, 28, 18), ColumnCount = 1, RowCount = 5,
+            BackColor = UiTheme.Canvas
         };
-        for (int i = 0; i < 5; i++) layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        layout.Controls.Add(_title, 0, 0);
-        layout.Controls.Add(_message, 0, 1);
+        var header = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 2, RowCount = 1, Margin = new Padding(0), BackColor = UiTheme.Canvas };
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+        var brand = new FlowLayoutPanel { AutoSize = true, WrapContents = false, FlowDirection = FlowDirection.LeftToRight, Margin = new Padding(0, 0, 0, 8), BackColor = UiTheme.Canvas };
+        brand.Controls.Add(_brandIcon);
+        brand.Controls.Add(_title);
+        brand.Controls.Add(_versionBadge);
+        var languagePicker = new FlowLayoutPanel { AutoSize = true, WrapContents = false, FlowDirection = FlowDirection.LeftToRight, Anchor = AnchorStyles.Right, Margin = new Padding(0, 4, 0, 0), BackColor = UiTheme.Canvas };
+        languagePicker.Controls.Add(_languageLabel);
+        languagePicker.Controls.Add(_language);
+        header.Controls.Add(brand, 0, 0);
+        header.Controls.Add(languagePicker, 1, 0);
+        layout.Controls.Add(header, 0, 0);
+
+        var summaryLayout = new TableLayoutPanel
+        {
+            Dock = DockStyle.Fill, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink,
+            ColumnCount = 1, RowCount = 4, Margin = new Padding(0), BackColor = Color.Transparent
+        };
+        for (int i = 0; i < 4; i++) summaryLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        _message.Margin = new Padding(0, 0, 0, 8);
         var checks = Stack(_download, _connected, _versions);
         var options = Stack(_fixedPort, _portNote);
         var progress = Stack(_bar, _meter, _status);
-        layout.Controls.Add(checks, 0, 2);
-        layout.Controls.Add(options, 0, 3);
-        layout.Controls.Add(progress, 0, 4);
-        layout.Controls.Add(_grid, 0, 5);
-        var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, FlowDirection = FlowDirection.RightToLeft };
-        // Keep the extra actions on a second line on narrower windows.
+        checks.Margin = new Padding(0, 6, 0, 6);
+        options.Margin = new Padding(0, 8, 0, 6);
+        progress.Margin = new Padding(0, 10, 0, 0);
+        _bar.Margin = new Padding(0, 2, 0, 5);
+        _meter.Margin = new Padding(0, 2, 0, 2);
+        _status.Margin = new Padding(0, 1, 0, 0);
+        summaryLayout.Controls.Add(_message, 0, 0);
+        summaryLayout.Controls.Add(checks, 0, 1);
+        summaryLayout.Controls.Add(options, 0, 2);
+        summaryLayout.Controls.Add(progress, 0, 3);
+        _summaryCard.Controls.Add(summaryLayout);
+        _deviceCard.Controls.Add(_grid);
+        layout.Controls.Add(_stepper, 0, 1);
+        layout.Controls.Add(_summaryCard, 0, 2);
+        layout.Controls.Add(_deviceCard, 0, 3);
+        var buttons = new FlowLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, FlowDirection = FlowDirection.RightToLeft, BackColor = UiTheme.Canvas };
         layout.SizeChanged += (_, _) => buttons.MaximumSize = new Size(Math.Max(1, layout.ClientSize.Width - layout.Padding.Horizontal - buttons.Margin.Horizontal), 0);
-        buttons.Controls.AddRange([_next, _secondary, _selectAll, _guide, _export, _pair, _manual, _local]);
+        buttons.Controls.AddRange([_next, _secondary, _selectAll, _guide, _manual, _local]);
+        UiTheme.StylePrimary(_next);
+        foreach (Button button in new[] { _secondary, _selectAll, _guide, _manual, _local }) UiTheme.StyleSecondary(button);
+        buttons.Margin = new Padding(0, 10, 0, 0);
+        buttons.Padding = new Padding(0, 2, 0, 0);
         _local.Click += async (_, _) =>
         {
-            using var dialog = new OpenFileDialog { Filter = "Android APK|*.apk" };
+            using var dialog = new OpenFileDialog { Filter = L("Android APK|*.apk", "Android APK|*.apk") };
             if (dialog.ShowDialog(this) != DialogResult.OK) return;
             if (MessageBox.Show(this, L("请仅选择来源可信的 LinkHub APK。继续加载所选文件？", "Only load LinkHub APKs from a trusted source. Continue with this file?"),
                 Text, MessageBoxButtons.OKCancel) != DialogResult.OK) return;
             await DownloadAsync(dialog.FileName);
         };
-        _manual.Click += async (_, _) =>
-        {
-            using var dialog = new ConnectionDialog(false);
-            if (dialog.ShowDialog(this) != DialogResult.OK || _closing) return;
-            _manualMode = true;
-            _manual.Enabled = _pair.Enabled = false;
-            _detected = [];
-            _initialConnection = L("正在连接指定设备…", "Connecting to the selected device…");
-            RefreshChecks();
-            try
-            {
-                var device = await _adb.IdentifyAsync(dialog.Endpoint, _lifetime.Token);
-                _detected = [device];
-                _initialConnection = $"✓  {device.Model} · {device.Endpoint}";
-            }
-            catch (Exception ex)
-            {
-                _manualMode = false;
-                Diagnostics.Record(dialog.Endpoint, ex.Message);
-                if (!_closing) MessageBox.Show(this, Short(ex.Message));
-                _initialConnection = L("手动连接失败，正在恢复自动检测。", "Connection failed. Resuming automatic detection.");
-            }
-            finally
-            {
-                if (!_closing) { _manual.Enabled = _pair.Enabled = true; RefreshChecks(); }
-            }
-        };
-        _pair.Click += async (_, _) =>
-        {
-            using var dialog = new ConnectionDialog();
-            if (dialog.ShowDialog(this) != DialogResult.OK) return;
-            _pair.Enabled = _manual.Enabled = false;
-            _manualMode = false;
-            _detected = [];
-            RefreshChecks();
-            try
-            {
-                await _adb.PairAsync(dialog.Endpoint, dialog.Code, _lifetime.Token);
-                Diagnostics.Record(dialog.Endpoint, "Pairing OK");
-                if (!_closing) MessageBox.Show(this, L("配对成功，请等待自动检测。", "Paired. Wait for automatic detection."));
-            }
-            catch (Exception)
-            {
-                Diagnostics.Record(dialog.Endpoint, "Pairing failed");
-                if (!_closing) MessageBox.Show(this, L("配对失败，请检查配对端口和六位配对码。", "Pairing failed. Check the pairing port and six-digit code."));
-            }
-            finally { if (!_closing) { _pair.Enabled = _manual.Enabled = true; RefreshChecks(); } }
-        };
-        _export.Click += (_, _) =>
-        {
-            using var dialog = new SaveFileDialog { FileName = $"LinkHub-{DateTime.Now:yyyyMMdd-HHmmss}.log", Filter = "Log|*.log" };
-            if (dialog.ShowDialog(this) != DialogResult.OK) return;
-            try { File.WriteAllLines(dialog.FileName, Diagnostics.Snapshot()); }
-            catch (Exception ex) { MessageBox.Show(this, ex.Message); }
-        };
+        _manual.Click += async (_, _) => await ConnectManuallyAsync();
         Diagnostics.Record("Updater", Application.ProductVersion);
-        layout.Controls.Add(buttons, 0, 6);
+        layout.Controls.Add(buttons, 0, 4);
         Controls.Add(layout);
 
         _title.Text = "LinkHub Updater";
-        _title.Margin = new Padding(3, 0, 3, 8);
-        _message.Margin = new Padding(3, 0, 3, 8);
+        _versionBadge.Text = $"v{typeof(UpdaterForm).Assembly.GetName().Version?.ToString(3)}";
+        _stepper.SetLabels(L("升级文件", "Update file"), L("选择设备", "Select devices"), L("升级与验证", "Upgrade & verify"));
+        PopulateLanguageOptions();
+        _language.SelectedIndexChanged += (_, _) =>
+        {
+            if (_changingLanguage || _language.SelectedItem is not LanguageOption option) return;
+            UiText.SetLanguage(option.Code);
+            ApplyLanguage();
+        };
         _selectAll.Click += (_, _) =>
         {
             foreach (DataGridViewRow row in _grid.Rows)
@@ -194,7 +228,11 @@ internal sealed class UpdaterForm : Form
             _detectionTimer.Start();
             await Task.WhenAll(DownloadAsync(), DetectOnWelcomeAsync());
         };
-        FormClosed += (_, _) => _detectionTimer.Dispose();
+        FormClosed += (_, _) =>
+        {
+            _detectionTimer.Dispose();
+            _brandIcon.Image?.Dispose();
+        };
         FormClosing += (_, e) =>
         {
             if (_busy && _page == 2)
@@ -212,7 +250,7 @@ internal sealed class UpdaterForm : Form
 
     private static TableLayoutPanel Stack(params Control[] controls)
     {
-        var panel = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 1, RowCount = controls.Length };
+        var panel = new TableLayoutPanel { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 1, RowCount = controls.Length, BackColor = Color.Transparent };
         for (int i = 0; i < controls.Length; i++)
         {
             panel.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -224,31 +262,90 @@ internal sealed class UpdaterForm : Form
     private DataGridViewRow[] Selected() => _grid.Rows.Cast<DataGridViewRow>()
         .Where(row => row.Cells[0].Value is true && row.Tag is Device).ToArray();
 
+    private void PopulateLanguageOptions()
+    {
+        _changingLanguage = true;
+        try
+        {
+            _languageLabel.Text = L("语言", "Language");
+            _language.Items.Clear();
+            _language.Items.Add(new LanguageOption("auto", $"{L("自动", "Automatic")} ({UiText.LanguageName(UiText.SystemLanguageCode)})"));
+            foreach (var (code, name) in new[]
+            {
+                ("en", "English"), ("es", "Español"), ("fr", "Français"), ("de", "Deutsch"),
+                ("it", "Italiano"), ("cz", "Čeština"), ("hu", "Magyar"), ("ja", "日本語"),
+                ("kr", "한국어"), ("zh-tw", "繁體中文"), ("zh-cn", "简体中文")
+            })
+                _language.Items.Add(new LanguageOption(code, name));
+            _language.DisplayMember = nameof(LanguageOption.Name);
+            int selected = Enumerable.Range(0, _language.Items.Count)
+                .FirstOrDefault(index => ((LanguageOption)_language.Items[index]!).Code == UiText.LanguageSelection);
+            _language.SelectedIndex = selected;
+            _language.Enabled = _page != 2;
+        }
+        finally { _changingLanguage = false; }
+    }
+
+    private void ApplyLanguage()
+    {
+        string status = UiText.TranslateExisting(_status.Text);
+        string meter = UiText.TranslateExisting(_meter.Text);
+        int progress = _bar.Value;
+        bool marquee = _bar.Style == ProgressBarStyle.Marquee;
+
+        Text = $"LinkHub Updater {typeof(UpdaterForm).Assembly.GetName().Version?.ToString(3)}";
+        _fixedPort.Text = L("升级后切换到 TCP 调试端口 5555", "Switch to TCP debugging on port 5555 after updating");
+        _portNote.Text = L("启用 5555 会使用传统 TCP 调试。重启后是否保持开启由设备固件决定。", "Port 5555 uses legacy TCP debugging. Persistence after a reboot depends on the firmware.");
+        _selectAll.Text = L("全选", "Select all");
+        _guide.Text = L("查看图文说明", "Setup guide");
+        _local.Text = L("本地APK安装", "Install local APK");
+        _grid.Columns[0].HeaderText = L("选择", "Select");
+        _grid.Columns[2].HeaderText = L("IP 和端口", "IP and port");
+        _grid.Columns[3].HeaderText = L("版本比对", "Versions");
+        _grid.Columns[4].HeaderText = L("状态", "Status");
+        PopulateLanguageOptions();
+        RefreshPage();
+
+        foreach (DataGridViewRow row in _grid.Rows)
+            if (row.Cells.Count > 4 && row.Cells[4].Value is string value)
+                row.Cells[4].Value = UiText.TranslateExisting(value);
+        _status.Text = status;
+        Meter(marquee ? null : progress, meter);
+        _language.Enabled = _page != 2;
+    }
+
+    private sealed record LanguageOption(string Code, string Name);
+
     private void RefreshChecks()
     {
         if (_page >= 2) return;
         var selected = Selected();
-        _download.Text = _apk is null ? L("○  准备升级文件", "○  Prepare update") : L($"✓  升级文件（版本 {_apk.Version}）", $"✓  Update ready (version {_apk.Version})");
-        _connected.Text = _page == 0 ? _initialConnection
-            : selected.Length == 0 ? L("○  连接设备调试端口", "○  Connect devices") : L($"✓  连接设备调试端口（{selected.Length} 台）", $"✓  Connected devices ({selected.Length})");
+        _download.Text = _apk is null ? L("○  准备升级文件", "○  Prepare update") : LF("✓  升级文件（版本 {0}）", "✓  Update ready (version {0})", _apk.Version);
+        _connected.Text = _page == 0 ? _initialConnection()
+            : selected.Length == 0 ? L("○  连接设备调试端口", "○  Connect devices") : LF("✓  连接设备调试端口（{0} 台）", "✓  Connected devices ({0})", selected.Length);
         _versions.Text = selected.Length switch
         {
             0 => L("○  版本对比通过", "○  Check versions"),
-            1 => L($"✓  版本对比通过（{_apk?.Version} > {((Device)selected[0].Tag!).Version}）", $"✓  Version check passed ({_apk?.Version} > {((Device)selected[0].Tag!).Version})"),
-            _ => L($"✓  版本对比通过（{selected.Length} 台，各设备版本见表格）", $"✓  Version check passed for {selected.Length} devices. See the table for details.")
+            1 => LF("✓  版本对比通过（{0} > {1}）", "✓  Version check passed ({0} > {1})", _apk?.Version, ((Device)selected[0].Tag!).Version),
+            _ => LF("✓  版本对比通过（{0} 台，各设备版本见表格）", "✓  Version check passed for {0} devices. See the table for details.", selected.Length)
         };
-        _next.Enabled = !_busy && _pair.Enabled && _apk is not null && (_page == 0 ? _detected.Count > 0 : selected.Length > 0);
+        _language.Enabled = _page != 2;
+        _next.Enabled = !_busy && _apk is not null && (_page == 0 ? _detected.Count > 0 : selected.Length > 0);
     }
 
     private void RefreshPage()
     {
-        _grid.Visible = _page > 0;
+        _deviceCard.Visible = _page > 0;
+        _grid.Visible = true;
         _grid.ReadOnly = _page >= 2;
         _grid.Columns[0].Visible = _page == 1;
         _fixedPort.Visible = _portNote.Visible = _page == 1;
         _connected.Visible = _page <= 1;
         _versions.Visible = _page == 1;
-        _local.Visible = _manual.Visible = _guide.Visible = _pair.Visible = _page == 0;
+        _local.Visible = _guide.Visible = _page == 0;
+        _manual.Visible = _page <= 1;
+        _manual.Text = _page == 0 ? L("手动连接", "Manual connection") : L("手动连接设备", "Connect device manually");
+        _manual.Enabled = !_busy;
         _download.Visible = _page <= 1;
         _selectAll.Visible = _page == 1;
         _selectAll.Enabled = !_busy;
@@ -257,9 +354,11 @@ internal sealed class UpdaterForm : Form
         _secondary.Enabled = !_busy;
         _next.Text = _page switch { 0 => L("继续", "Continue"), 1 => L("下一步 · 升级", "Update"), 2 => L("升级中", "Updating"), _ => L("关闭", "Close") };
         _next.Enabled = _page == 3;
+        _stepper.SetLabels(L("升级文件", "Update file"), L("选择设备", "Select devices"), L("升级与验证", "Upgrade & verify"));
+        _stepper.SetProgress(_page switch { 0 => 0, 1 => 1, _ => 2 }, _page == 3);
         _message.Text = _page switch
         {
-            0 => L("让电脑和 LinkHub 连接同一局域网。\n在 LinkHub 的「设置 → 关于平板电脑」中，连续点按「版本号」7 次。\n返回「设置 → 系统 → 开发者选项」，开启「无线调试」。", "Connect your PC and LinkHub to the same local network.\nOn LinkHub, go to Settings → About tablet and tap Build number seven times.\nOpen Settings → System → Developer options and turn on Wireless debugging."),
+            0 => L("让电脑和 LinkHub 连接同一局域网，并开启设备的无线调试。工具会自动发现设备，也可点击「手动连接」填写 IP 和端口。\n如需查看设置方法，点击「查看图文说明」。", "Connect your PC and LinkHub to the same local network and turn on Wireless debugging. The app discovers devices automatically; you can also enter the IP and port manually.\nClick Setup guide for illustrated instructions."),
             1 => L("确认设备 IP 和端口，勾选要升级的设备。", "Check the IP addresses and ports. Select devices to update."),
             2 => L("请保持 LinkHub 和电脑的网络连接。", "Keep your PC and LinkHub connected to the network."),
             _ => L("查看各台 LinkHub 的升级结果。", "Review the result for each LinkHub.")
@@ -275,33 +374,43 @@ internal sealed class UpdaterForm : Form
 
     private async Task DetectOnWelcomeAsync()
     {
-        if (_manualMode || _closing || _page != 0 || _detecting) return;
+        if (_closing || _page != 0 || _detecting) return;
         _detecting = true;
+        int connectionGeneration = _manualConnectionGeneration;
         try
         {
             var devices = await FindDevicesAsync();
-            if (_manualMode || _closing || _page != 0) return;
+            if (_closing || _page != 0) return;
+            if (connectionGeneration != _manualConnectionGeneration)
+                devices = MergeDevices(_detected, devices);
             _detected = devices;
             _initialConnection = devices.Count switch
             {
-                0 => L("○  未找到设备，工具将自动重试。首次连接可点击「无线配对」。", "○  No devices found. Retrying automatically. For a new connection, click Pair."),
-                1 => L($"✓  已连接 {devices[0].Model} · {devices[0].Endpoint}", $"✓  Connected to {devices[0].Model} · {devices[0].Endpoint}"),
-                _ => L($"✓  已连接 {devices.Count} 台 LinkHub", $"✓  Connected devices ({devices.Count})")
+                0 => () => L("○  未找到设备，工具将自动重试；也可手动连接。", "○  No devices found. Retrying automatically; manual connection is also available."),
+                1 => () => LF("✓  已连接 {0} · {1}", "✓  Connected to {0} · {1}", devices[0].Model, devices[0].Endpoint),
+                _ => () => LF("✓  已发现 {0} 台 LinkHub", "✓  LinkHub devices found ({0})", devices.Count)
             };
         }
         catch (Exception) when (_closing) { }
         catch (Exception ex)
         {
             Diagnostics.Record("ADB", ex.Message);
-            if (_manualMode || _page != 0) return;
-            _detected = Array.Empty<Device>();
-            _initialConnection = L("○  无线调试检测失败，工具会自动重试", "○  Wireless detection failed. Retrying automatically.");
+            if (_page == 0)
+                _initialConnection = () => L("○  自动发现暂时失败，工具会重试；也可手动连接。", "○  Automatic discovery failed temporarily. Retrying; manual connection is also available.");
         }
         finally
         {
             _detecting = false;
             if (!_closing && _page == 0) RefreshChecks();
         }
+    }
+
+    private static IReadOnlyList<Device> MergeDevices(IEnumerable<Device> current, IEnumerable<Device> discovered)
+    {
+        var devices = discovered.ToDictionary(d => d.Endpoint, StringComparer.OrdinalIgnoreCase);
+        foreach (var device in current)
+            devices.TryAdd(device.Endpoint, device);
+        return devices.Values.OrderBy(d => d.Endpoint, StringComparer.Ordinal).ToArray();
     }
 
     private void Meter(int? value, string label)
@@ -328,7 +437,7 @@ internal sealed class UpdaterForm : Form
             {
                 if (operation != _downloadSource || _closing || !_busy || _page != 0) return;
                 string amount = $"{p.Bytes / 1048576d:N1} MB";
-                Meter(p.Percent, p.Percent is int percent ? L($"下载 {percent}%   ·   {amount}", $"Downloading {percent}%   ·   {amount}") : L($"已下载 {amount}", $"Downloaded {amount}"));
+                Meter(p.Percent, p.Percent is int percent ? LF("下载 {0}%   ·   {1}", "Downloading {0}%   ·   {1}", percent, amount) : LF("已下载 {0}", "Downloaded {0}", amount));
                 _status.Text = p.Percent is null ? L("服务器未提供文件总大小。", "The server did not report a file size.") : L("正在下载升级文件…", "Downloading update…");
             });
             var apk = localPath == null
@@ -339,8 +448,8 @@ internal sealed class UpdaterForm : Form
             Diagnostics.Record("APK", $"{apk.Version} SHA256={apk.Sha256}");
             Meter(100, localPath != null ? L("本地 APK 已加载", "Local APK loaded") : apk.Reused ? L("缓存已验证 100%", "Cache verified 100%") : L("下载 100%", "Downloaded 100%"));
             _status.Text = localPath != null ? $"SHA-256  {apk.Sha256}" : apk.Reused
-                ? L("本地 APK 与云端一致，已使用缓存。无线调试开启后点击继续。", "The cached APK matches the server. Enable wireless debugging and click Continue.")
-                : L("下载完成，升级文件已保存到 Cache。无线调试开启后点击继续。", "APK saved to Cache. Enable wireless debugging and click Continue.");
+                ? L("本地 APK 与云端一致，已使用缓存。自动发现设备后可点击继续，也可手动连接。", "The cached APK matches the server. Continue after a device is discovered, or connect manually.")
+                : L("下载完成，升级文件已保存到 Cache。自动发现设备后可点击继续，也可手动连接。", "APK saved to Cache. Continue after a device is discovered, or connect manually.");
         }
         catch (Exception ex) when (!_closing)
         {
@@ -367,23 +476,72 @@ internal sealed class UpdaterForm : Form
         }
     }
 
+    private async Task ConnectManuallyAsync()
+    {
+        if (_busy || _page > 1 || _closing) return;
+        using var dialog = new ConnectionDialog();
+        if (dialog.ShowDialog(this) != DialogResult.OK || _closing) return;
+
+        var previouslySelected = Selected().Select(row => ((Device)row.Tag!).Endpoint)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        _busy = true;
+        _manual.Enabled = false;
+        _initialConnection = () => L("正在连接指定设备…", "Connecting to the specified device…");
+        _status.Text = _initialConnection();
+        Meter(null, L("正在连接", "Connecting"));
+        RefreshPage();
+        try
+        {
+            var device = await _adb.IdentifyAsync(dialog.Endpoint, _lifetime.Token);
+            var devices = _detected.ToList();
+            int existing = devices.FindIndex(d => string.Equals(d.Endpoint, device.Endpoint, StringComparison.OrdinalIgnoreCase));
+            if (existing >= 0) devices[existing] = device;
+            else devices.Add(device);
+            _detected = devices;
+            _manualConnectionGeneration++;
+            _initialConnection = () => LF("✓  已手动连接 {0} 台设备", "✓  Manually connected devices ({0})", devices.Count);
+            Diagnostics.Record(device.Endpoint, $"{device.Model} v{device.Version}");
+            if (_page == 1) ShowDevices(_detected, previouslySelected);
+        }
+        catch (Exception ex) when (!_closing)
+        {
+            Diagnostics.Record(dialog.Endpoint, ex.Message);
+            _initialConnection = () => L("手动连接失败，请检查 IP、端口和设备授权。", "Manual connection failed. Check the IP, port and device authorization.");
+            _status.Text = Short(ex.Message);
+            MessageBox.Show(this, Short(ex.Message));
+        }
+        catch (Exception) when (_closing) { }
+        finally
+        {
+            _busy = false;
+            if (!_closing)
+            {
+                _manual.Enabled = true;
+                Meter(100, _apk is null ? L("等待升级文件", "Waiting for update") : L("升级文件已就绪", "Update ready"));
+                RefreshPage();
+            }
+        }
+    }
+
     private async Task DiscoverAsync()
     {
-        if (_busy || _apk is null) return;
-        _manualMode = false;
-        _page = 1;
+        if (_busy || _apk is null || _closing) return;
         _busy = true;
-        _grid.Rows.Clear();
-        _status.Text = L("正在发现无线 ADB 设备并读取已安装版本…", "Finding wireless ADB devices and reading installed versions…");
+        _status.Text = L("正在自动发现设备并读取已安装版本…", "Discovering devices and reading installed versions…");
         Meter(null, L("正在扫描", "Scanning"));
         RefreshPage();
         try
         {
             var devices = await FindDevicesAsync();
             if (_closing) return;
+            _detected = devices;
             ShowDevices(devices);
         }
-        catch (Exception ex) when (!_closing) { Diagnostics.Record("ADB", ex.Message); _status.Text = Short(ex.Message); }
+        catch (Exception ex) when (!_closing)
+        {
+            Diagnostics.Record("ADB", ex.Message);
+            _status.Text = Short(ex.Message);
+        }
         catch (Exception) when (_closing) { }
         finally
         {
@@ -396,7 +554,7 @@ internal sealed class UpdaterForm : Form
         }
     }
 
-    private void ShowDevices(IReadOnlyList<Device> devices)
+    private void ShowDevices(IReadOnlyList<Device> devices, HashSet<string>? selectedEndpoints = null)
     {
         if (_apk is not { } apk) return;
         _grid.Rows.Clear();
@@ -405,7 +563,8 @@ internal sealed class UpdaterForm : Form
             Diagnostics.Record(device.Endpoint, $"{device.Model} v{device.Version}");
             bool eligible = apk.Version > device.Version;
             string comparison = eligible ? ">" : apk.Version == device.Version ? "=" : "<";
-            int index = _grid.Rows.Add(devices.Count == 1 && eligible, device.Model, device.Endpoint,
+            bool selected = eligible && (selectedEndpoints?.Contains(device.Endpoint) ?? devices.Count == 1);
+            int index = _grid.Rows.Add(selected, device.Model, device.Endpoint,
                 $"{apk.Version} {comparison} {device.Version}",
                 eligible ? L("可以升级", "Ready to update") : L("当前版本已达到或高于升级包", "Already up to date or newer"));
             var row = _grid.Rows[index];
@@ -413,8 +572,8 @@ internal sealed class UpdaterForm : Form
             row.Cells[0].ReadOnly = !eligible;
         }
         _status.Text = devices.Count == 0
-            ? L("未发现可直连的 LinkHub。请检查无线调试、设备授权和局域网隔离设置。", "No reachable LinkHub found. Check wireless debugging, device authorization and network isolation.")
-            : L($"发现 {devices.Count} 台 LinkHub。", $"Devices found ({devices.Count})");
+            ? L("尚未连接设备。请使用手动连接填写设备 IP 和端口。", "No devices connected. Use Manual connection to enter an IP and port.")
+            : LF("已连接 {0} 台 LinkHub。", "Manually connected LinkHub devices ({0})", devices.Count);
         Meter(100, L("升级文件已就绪", "Update ready"));
     }
 
@@ -433,20 +592,22 @@ internal sealed class UpdaterForm : Form
         int succeeded = 0;
         int warnings = 0;
         var limiter = new SemaphoreSlim(3);
-        _status.Text = L($"正在升级 {rows.Length} 台设备…", $"Updating {rows.Length} device(s)…");
+        _status.Text = LF("正在升级 {0} 台设备…", "Updating {0} device(s)…", rows.Length);
         Meter(0, L("升级 0%", "Updating 0%"));
         await Task.WhenAll(rows.Select(UpgradeOneAsync));
         limiter.Dispose();
         _busy = false;
         _page = 3;
-        Meter(100, L("处理完成 100%", "Complete 100%"));
-        _status.Text = L($"版本验证通过 {succeeded} 台（其中 {warnings} 台有提示），失败 {rows.Length - succeeded} 台。", $"Verified {succeeded}, including {warnings} with warnings. Failed {rows.Length - succeeded}.");
+        int finalProgress = (int)percentages.Average();
+        Meter(finalProgress, LF("处理完成（{0}%）", "Complete ({0}%)", finalProgress));
+        _status.Text = LF("版本验证通过 {0} 台（其中 {1} 台有提示），失败 {2} 台。", "Verified {0}, including {1} with warnings. Failed {2}.", succeeded, warnings, rows.Length - succeeded);
         RefreshPage();
 
         async Task UpgradeOneAsync(DataGridViewRow row, int index)
         {
             row.Cells[4].Value = L("等待升级", "Queued");
             await limiter.WaitAsync();
+            bool completedSuccessfully = false;
             try
             {
                 var device = (Device)row.Tag!;
@@ -456,7 +617,7 @@ internal sealed class UpdaterForm : Form
                 {
                     activity = value;
                     Diagnostics.Record(device.Endpoint, value);
-                    if (percentages[index] < 100) row.Cells[4].Value = $"{activity} · {percentages[index]}%";
+                    if (percentages[index] < 100) row.Cells[4].Value = LF("{0} · {1}%", "{0} · {1}%", activity, percentages[index]);
                 });
                 var progress = new Progress<int>(value =>
                 {
@@ -464,14 +625,15 @@ internal sealed class UpdaterForm : Form
                     percentages[index] = Math.Max(value, percentages[index]);
                     if (_page == 2)
                     {
-                        row.Cells[4].Value = $"{activity} · {percentages[index]}%";
+                        row.Cells[4].Value = LF("{0} · {1}%", "{0} · {1}%", activity, percentages[index]);
                         int total = (int)percentages.Average();
-                        Meter(total, L($"升级 {total}%", $"Updating {total}%"));
+                        Meter(total, LF("升级 {0}%", "Updating {0}%", total));
                     }
                 });
                 string? warning = await _adb.UpgradeAsync(device, apk, fixedPort, progress, stage, _lifetime.Token);
                 ++succeeded;
                 if (warning is not null) ++warnings;
+                completedSuccessfully = true;
                 row.Cells[4].Value = warning ?? L("✓ 升级成功，已打开 App", "✓ Updated and launched");
                 row.Cells[4].Style.ForeColor = warning is null ? Color.DarkGreen : Color.DarkGoldenrod;
             }
@@ -479,15 +641,15 @@ internal sealed class UpdaterForm : Form
             {
                 row.Cells[4].Value = ex.Message.Contains("INSTALL_FAILED_INSUFFICIENT_STORAGE", StringComparison.Ordinal)
                     ? L("失败：设备可用安装空间不足。", "Failed – insufficient device storage.")
-                    : L("失败：", "Failed – ") + Short(ex.Message);
+                    : LF("失败：{0}", "Failed – {0}", Short(UiText.TranslateExisting(ex.Message)));
                 row.Cells[4].Style.ForeColor = Color.DarkRed;
             }
             finally
             {
                 Diagnostics.Record(((Device)row.Tag!).Endpoint, row.Cells[4].Value?.ToString());
-                percentages[index] = 100;
+                if (completedSuccessfully) percentages[index] = 100;
                 int total = (int)percentages.Average();
-                Meter(total, L($"升级 {total}%", $"Updating {total}%"));
+                Meter(total, LF("升级 {0}%", "Updating {0}%", total));
                 limiter.Release();
             }
         }

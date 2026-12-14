@@ -11,11 +11,27 @@ internal sealed record Device(string Endpoint, string Model, long Version, strin
 
 internal delegate Task<string> AdbCommand(string[] args, CancellationToken cancellation, int seconds = 12,
     Func<Stream, CancellationToken, Task>? writeInput = null);
+internal delegate Task<string> AdbPushCommand(string[] args, CancellationToken cancellation, int seconds,
+    IProgress<int> progress);
 
 internal sealed class Adb
 {
+    private sealed class InlineProgress(Action<int> report) : IProgress<int>
+    {
+        public void Report(int value) => report(value);
+    }
+
     private readonly AdbCommand RunAsync;
-    internal Adb(AdbCommand? command = null) => RunAsync = command ?? ExecuteAsync;
+    private readonly AdbPushCommand PushAsync;
+
+    internal Adb(AdbCommand? command = null, AdbPushCommand? push = null)
+    {
+        RunAsync = command ?? ExecuteAsync;
+        if (push is not null) PushAsync = push;
+        else if (command is null) PushAsync = ExecutePushAsync;
+        else PushAsync = ExecutePushThroughCommandAsync;
+    }
+
     private static readonly string Executable = Path.Combine(AppContext.BaseDirectory, "tools", "platform-tools", "adb.exe");
 
     private static async Task<string> ExecuteAsync(string[] args, CancellationToken cancellation, int seconds = 12,
@@ -58,6 +74,66 @@ internal sealed class Adb
         if (child.ExitCode != 0 || inputError is not null)
             throw new IOException(output.Length == 0 ? L("ADB 操作失败。", "ADB command failed.") : output, inputError);
         return output;
+    }
+
+    private Task<string> ExecutePushThroughCommandAsync(string[] args, CancellationToken cancellation, int seconds,
+        IProgress<int> progress) => RunAsync(args, cancellation, seconds);
+
+    private static async Task<string> ExecutePushAsync(string[] args, CancellationToken cancellation, int seconds,
+        IProgress<int> progress)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        timeout.CancelAfter(TimeSpan.FromSeconds(seconds));
+        var ct = timeout.Token;
+        var info = new ProcessStartInfo(Executable)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        foreach (string arg in args) info.ArgumentList.Add(arg);
+        using var child = Process.Start(info) ?? throw new IOException(L("ADB 无法启动。", "Could not start ADB."));
+        using var registration = ct.Register(() =>
+        {
+            try { if (!child.HasExited) child.Kill(); } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { }
+        });
+
+        var stdout = ReadPushOutputAsync(child.StandardOutput, progress);
+        var stderr = ReadPushOutputAsync(child.StandardError, progress);
+        try { await child.WaitForExitAsync(ct).ConfigureAwait(false); }
+        catch (OperationCanceledException)
+        {
+            try { await child.WaitForExitAsync(CancellationToken.None).ConfigureAwait(false); } catch (InvalidOperationException) { }
+            if (cancellation.IsCancellationRequested)
+            {
+                try { await Task.WhenAll(stdout, stderr).ConfigureAwait(false); } catch (IOException) { }
+                throw;
+            }
+            try { await Task.WhenAll(stdout, stderr).ConfigureAwait(false); } catch (IOException) { }
+            throw new IOException(L("ADB 文件传输超时，请检查设备连接。", "ADB file transfer timed out. Check the device connection."));
+        }
+
+        string output = (await stdout.ConfigureAwait(false) + "\n" + await stderr.ConfigureAwait(false)).Trim();
+        if (child.ExitCode != 0)
+            throw new IOException(output.Length == 0 ? L("ADB 文件传输失败。", "ADB file transfer failed.") : output);
+        progress.Report(100);
+        return output;
+    }
+
+    private static async Task<string> ReadPushOutputAsync(StreamReader reader, IProgress<int> progress)
+    {
+        var output = new System.Text.StringBuilder();
+        string? line;
+        while ((line = await reader.ReadLineAsync().ConfigureAwait(false)) is not null)
+        {
+            output.AppendLine(line);
+            var match = Regex.Match(line, @"\[\s*(\d{1,3})%\]");
+            if (!match.Success) match = Regex.Match(line, @"(?<!\d)(\d{1,3})%(?=\s|$)");
+            if (match.Success && int.TryParse(match.Groups[1].Value, out int percent))
+                progress.Report(Math.Clamp(percent, 0, 100));
+        }
+        return output.ToString();
     }
 
     private Task<string> Shell(string endpoint, CancellationToken ct, params string[] args) =>
@@ -173,7 +249,9 @@ internal sealed class Adb
         IProgress<int> percent, IProgress<string> stage, CancellationToken ct)
     {
         string endpoint = device.Endpoint;
-        await using var apkFile = await apk.OpenVerifiedAsync(ct);
+        long apkLength;
+        await using (var verified = await apk.OpenVerifiedAsync(ct))
+            apkLength = verified.Length;
         var live = await IdentifyAsync(endpoint, ct);
         if (string.IsNullOrWhiteSpace(live.Serial) || live.Serial == "unknown")
             Diagnostics.Record(endpoint, L("无法确认序列号，仅核对型号和应用版本。", "Serial unavailable. Checking model and app version only."));
@@ -181,42 +259,40 @@ internal sealed class Adb
             throw new IOException(L("设备身份已变化，请重新扫描。", "Device identity changed. Rescan before updating."));
         if (live.Version >= apk.Version)
             throw new IOException(L("设备上的版本已等于或高于升级版本，请重新检查。", "The installed version is equal to or newer than the APK. Rescan before updating."));
-        string size = apkFile.Length.ToString(CultureInfo.InvariantCulture);
+        string size = apkLength.ToString(CultureInfo.InvariantCulture);
         string create = await Shell(endpoint, ct, "pm", "install-create", "-r", "--user", "0", "-S", size);
         var match = Regex.Match(create, @"Success:[^\r\n]*\[(\d+)\]");
         if (!match.Success) throw new IOException(create);
         string session = match.Groups[1].Value;
         bool committed = false;
+        string remotePath = $"/data/local/tmp/LinkHubUpdater-{Guid.NewGuid():N}.apk";
         try
         {
-            stage.Report(L("正在发送升级文件", "Sending APK"));
-            string write = await RunAsync(["-s", endpoint, "shell", "-T", "pm", "install-write", "-S", size, session, "base.apk", "-"],
-                ct, 900, async (stdin, token) =>
-                {
-                    long sent = 0;
-                    var buffer = new byte[131072];
-                    long last = 0;
-                    int read;
-                    while ((read = await apkFile.ReadAsync(buffer.AsMemory(), token)) > 0)
-                    {
-                        await stdin.WriteAsync(buffer.AsMemory(0, read), token);
-                        sent += read;
-                        long tick = Environment.TickCount64;
-                        if (tick - last >= 150)
-                        {
-                            last = tick;
-                            percent.Report((int)(sent * 95.0 / apkFile.Length));
-                        }
-                    }
-                });
+            stage.Report(L("正在通过 ADB 文件同步传送升级文件", "Sending APK with ADB file sync"));
+            percent.Report(5);
+            var pushProgress = new InlineProgress(value => percent.Report(5 + Math.Clamp(value, 0, 100) * 65 / 100));
+            await PushAsync(["-s", endpoint, "push", apk.Path, remotePath], ct, 900, pushProgress);
+            percent.Report(70);
+            stage.Report(L("正在写入 Android 安装会话", "Writing APK to the Android install session"));
+            percent.Report(72);
+            string write = await Shell(endpoint, ct, "pm", "install-write", "-S", size, session, "base.apk", remotePath);
             RequireSuccess(write);
-            percent.Report(95);
+            await Shell(endpoint, ct, "rm", "-f", remotePath);
+            percent.Report(88);
             stage.Report(L("Android 正在安装", "Installing on Android"));
+            percent.Report(90);
             RequireSuccess(await RunAsync(["-s", endpoint, "shell", "pm", "install-commit", session], ct, 180));
             committed = true;
+            percent.Report(95);
+        }
+        catch (IOException ex) when (ex.Message.Contains("Unexpected EOF", StringComparison.OrdinalIgnoreCase) ||
+                                     ex.Message.Contains("failed to write", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new IOException(L("ADB 文件传输提前中断：设备端没有收到完整 APK，安装尚未完成。请检查设备网络和调试连接后重试。原始错误：", "ADB transfer ended early. The device did not receive the complete APK, so installation did not finish. Check the device network and debugging connection, then retry. Original error: ") + ex.Message, ex);
         }
         finally
         {
+            try { await Shell(endpoint, CancellationToken.None, "rm", "-f", remotePath); } catch (IOException) { }
             if (!committed)
                 try { await Shell(endpoint, CancellationToken.None, "pm", "install-abandon", session); } catch (IOException) { }
         }
@@ -224,7 +300,7 @@ internal sealed class Adb
         percent.Report(98);
         stage.Report(L("正在验证版本并启动", "Verifying version and launching"));
         long current = await VersionAsync(endpoint, ct);
-        if (current != apk.Version) throw new IOException(L($"安装后版本为 {current}，预期 {apk.Version}。", $"Installed version {current}, expected {apk.Version}."));
+        if (current != apk.Version) throw new IOException(LF("安装后版本为 {0}，预期 {1}。", "Installed version {0}, expected {1}.", current, apk.Version));
         string activity;
         try
         {
@@ -280,6 +356,6 @@ internal sealed class Adb
 
     private static void RequireSuccess(string output)
     {
-        if (!Regex.IsMatch(output, @"(?m)^Success(?:\s|$)")) throw new IOException(output);
+        if (!Regex.IsMatch(output, @"(?m)^Success(?::|\s|$)")) throw new IOException(output);
     }
 }

@@ -5,6 +5,7 @@ internal static class Program
     [STAThread]
     private static void Main()
     {
+        UiText.Initialize();
         ApplicationConfiguration.Initialize();
         var location = System.Text.Encoding.UTF8.GetBytes(AppContext.BaseDirectory.ToUpperInvariant());
         string name = "LinkHubUpdater-" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(location));

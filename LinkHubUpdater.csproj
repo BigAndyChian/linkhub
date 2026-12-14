@@ -9,10 +9,10 @@
     <ApplicationIcon>Assets/LinkHub.ico</ApplicationIcon>
     <Product>LinkHub Updater</Product>
     <Company>LinknLink</Company>
-    <Version>1.4.0</Version>
+    <Version>1.8.0</Version>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
-    <SatelliteResourceLanguages>en;zh-Hans</SatelliteResourceLanguages>
+    <SatelliteResourceLanguages>en;es;fr;de;it;cs;hu;ja;ko;zh-Hans;zh-Hant</SatelliteResourceLanguages>
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="tests/**/*.cs" />
