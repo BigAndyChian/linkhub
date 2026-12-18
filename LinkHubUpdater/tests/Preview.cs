@@ -47,8 +47,8 @@ internal sealed partial class UpdaterForm
 
     private void Preview(string lang)
     {
-        Text = "LinkHub Updater 1.10.0";
-        _versionBadge.Text = "v1.10.0";
+        Text = "LinkHub Updater 1.11.0";
+        _versionBadge.Text = "v1.11.0";
         using var icon = new Icon("Assets/LinkHub.ico", 48, 48);
         _brandIcon.Image?.Dispose();
         _brandIcon.Image = icon.ToBitmap();
@@ -66,14 +66,14 @@ internal sealed partial class UpdaterForm
         CapturePage("selection");
         _selectAll.PerformClick();
         if (!_next.Enabled || Selected().Length != 1) throw new Exception("Eligibility");
-        if (!_termux.Visible || !_termuxNote.Visible || _grid.Rows[1].Cells[_termux.Index].Value is not true ||
+        if (!_termux.Visible || !_termuxNote.Visible || _grid.Rows[1].Cells[_termux.Index].Value is not false ||
             !_grid.Rows[0].Cells[_termux.Index].ReadOnly) throw new Exception("Termux default");
         CapturePage("devices");
-        _grid.Rows[1].Cells[_termux.Index].Value = false;
+        _grid.Rows[1].Cells[_termux.Index].Value = true;
         var extra = _detected[1] with { Endpoint = "192.0.2.3:5555", Serial = "C" };
         ShowDevices([extra, _detected[1]]);
         _selectAll.PerformClick();
-        if (_grid.Rows[1].Cells[_termux.Index].Value is not false || _grid.Rows[0].Cells[_termux.Index].Value is not true)
+        if (_grid.Rows[1].Cells[_termux.Index].Value is not true || _grid.Rows[0].Cells[_termux.Index].Value is not false)
             throw new Exception("Termux choices lost after rescan");
         ShowDevices([extra with { HasTermux = false }]);
         RefreshPage();

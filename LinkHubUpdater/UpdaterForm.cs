@@ -31,10 +31,10 @@ internal sealed partial class UpdaterForm : Form
     private static string TermuxHeader => L("删除 Termux", "Remove Termux");
     private readonly Label _termuxNote = new() { Text = TermuxPrompt, AutoSize = true, ForeColor = Color.FromArgb(158, 61, 29), Margin = new Padding(3, 5, 3, 2) };
     private readonly DataGridViewCheckBoxColumn _termux = new() { HeaderText = TermuxHeader, FillWeight = 85, SortMode = DataGridViewColumnSortMode.NotSortable };
-    private readonly HashSet<string> _keepTermux = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _removeTermux = new(StringComparer.Ordinal);
     private static string KeyFor(Device d) => string.IsNullOrWhiteSpace(d.Serial) || d.Serial == "unknown" ? d.Endpoint : d.Serial;
     private readonly CheckBox _clean = new() { AutoSize = true, Text = CleanLabel, ForeColor = Color.FromArgb(158, 61, 29), Margin = new Padding(3, 8, 3, 2) };
-    private readonly CheckBox _fixedPort = new() { AutoSize = true, Checked = true, Text = L("升级后切换到 TCP 调试端口 5555", "Switch to TCP debugging on port 5555 after updating") };
+    private readonly CheckBox _fixedPort = new() { AutoSize = true, Checked = ReadFixedPortPreference(), Text = L("升级后切换到 TCP 调试端口 5555", "Switch to TCP debugging on port 5555 after updating") };
     private readonly Label _portNote = new()
     {
         AutoSize = true, ForeColor = SystemColors.GrayText, MaximumSize = new Size(680, 0),
@@ -88,6 +88,7 @@ internal sealed partial class UpdaterForm : Form
         _fixedPort.FlatStyle = FlatStyle.Flat;
         _fixedPort.ForeColor = UiTheme.Text;
         _fixedPort.Font = UiTheme.CreateBodyFont(10f, FontStyle.Bold);
+        _fixedPort.CheckedChanged += (_, _) => SaveFixedPortPreference(_fixedPort.Checked);
         _portNote.ForeColor = UiTheme.Muted;
         _portNote.MaximumSize = new Size(790, 0);
         _title.Margin = new Padding(0, 1, 10, 0);
@@ -135,8 +136,8 @@ internal sealed partial class UpdaterForm : Form
             if (e.ColumnIndex == 0) RefreshChecks();
             if (e.ColumnIndex == _termux.Index && _grid.Rows[e.RowIndex].Tag is Device d)
             {
-                if (_grid.Rows[e.RowIndex].Cells[e.ColumnIndex].Value is true) _keepTermux.Remove(KeyFor(d));
-                else _keepTermux.Add(KeyFor(d));
+                if (_grid.Rows[e.RowIndex].Cells[e.ColumnIndex].Value is true) _removeTermux.Add(KeyFor(d));
+                else _removeTermux.Remove(KeyFor(d));
             }
         };
         _grid.CellToolTipTextNeeded += (_, e) =>
@@ -412,6 +413,37 @@ internal sealed partial class UpdaterForm : Form
 
     private sealed record LanguageOption(string Code, string Name);
 
+    private static string FixedPortSettingsPath() => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "LinkHubUpdater", "fixed-port.txt");
+
+    private static bool ReadFixedPortPreference()
+    {
+        try
+        {
+            string path = FixedPortSettingsPath();
+            if (!File.Exists(path)) return true;
+            return File.ReadAllText(path).Trim() switch
+            {
+                "false" or "0" => false,
+                _ => true
+            };
+        }
+        catch (IOException) { return true; }
+        catch (UnauthorizedAccessException) { return true; }
+    }
+
+    private static void SaveFixedPortPreference(bool value)
+    {
+        try
+        {
+            string path = FixedPortSettingsPath();
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            File.WriteAllText(path, value ? "true" : "false");
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
+
     private void RefreshChecks()
     {
         if (_page >= 2) return;
@@ -591,6 +623,10 @@ internal sealed partial class UpdaterForm : Form
 
         var previouslySelected = Selected().Select(row => ((Device)row.Tag!).Endpoint)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        string previousMeter = _meter.Text;
+        int previousProgress = _bar.Value;
+        bool previousMarquee = _bar.Style == ProgressBarStyle.Marquee;
+        bool connected = false;
         _busy = true;
         _manual.Enabled = false;
         _initialConnection = () => L("正在连接指定设备…", "Connecting to the specified device…");
@@ -609,6 +645,7 @@ internal sealed partial class UpdaterForm : Form
             _initialConnection = () => LF("✓  已手动连接 {0} 台设备", "✓  Manually connected devices ({0})", devices.Count);
             Diagnostics.Record(device.Endpoint, $"{device.Model} v{device.Version}");
             if (_page == 1) ShowDevices(_detected, previouslySelected);
+            connected = true;
         }
         catch (Exception ex) when (!_closing)
         {
@@ -624,7 +661,10 @@ internal sealed partial class UpdaterForm : Form
             if (!_closing)
             {
                 _manual.Enabled = true;
-                Meter(100, _apk is null ? L("等待升级文件", "Waiting for update") : L("升级文件已就绪", "Update ready"));
+                if (connected)
+                    Meter(_apk is null ? 0 : 100, _apk is null ? L("等待升级文件", "Waiting for update") : L("升级文件已就绪", "Update ready"));
+                else
+                    Meter(previousMarquee ? null : previousProgress, previousMeter);
                 RefreshPage();
             }
         }
@@ -633,6 +673,10 @@ internal sealed partial class UpdaterForm : Form
     private async Task DiscoverAsync()
     {
         if (_busy || _apk is null || _closing) return;
+        string previousMeter = _meter.Text;
+        int previousProgress = _bar.Value;
+        bool previousMarquee = _bar.Style == ProgressBarStyle.Marquee;
+        bool discovered = false;
         _busy = true;
         _status.Text = L("正在自动发现设备并读取已安装版本…", "Discovering devices and reading installed versions…");
         Meter(null, L("正在扫描", "Scanning"));
@@ -643,6 +687,7 @@ internal sealed partial class UpdaterForm : Form
             if (_closing) return;
             _detected = devices;
             ShowDevices(devices);
+            discovered = true;
         }
         catch (Exception ex) when (!_closing)
         {
@@ -655,7 +700,8 @@ internal sealed partial class UpdaterForm : Form
             _busy = false;
             if (!_closing)
             {
-                Meter(100, L("升级文件已就绪", "Update ready"));
+                if (discovered) Meter(100, L("升级文件已就绪", "Update ready"));
+                else Meter(previousMarquee ? null : previousProgress, previousMeter);
                 RefreshPage();
             }
         }
@@ -698,7 +744,7 @@ internal sealed partial class UpdaterForm : Form
             }
             else
             {
-                row.Cells[_termux.Index].Value = eligible && !_keepTermux.Contains(KeyFor(device));
+                row.Cells[_termux.Index].Value = eligible && _removeTermux.Contains(KeyFor(device));
                 row.Cells[_termux.Index].ReadOnly = !eligible;
             }
         }
@@ -713,6 +759,16 @@ internal sealed partial class UpdaterForm : Form
         if (_busy || _apk is not { } apk) return;
         var rows = Selected();
         if (rows.Length == 0) return;
+        var removalRows = rows.Where(r => r.Cells[_termux.Index].Value is true && r.Tag is Device { HasTermux: true }).ToArray();
+        if (removalRows.Length > 0)
+        {
+            string list = string.Join("\n", removalRows.Select(r => r.Tag is Device d ? $"{d.Model} · {d.Endpoint}" : ""));
+            if (MessageBox.Show(this,
+                LF("将永久删除以下设备用户 0 中的 Termux 及其数据：\n\n{0}\n\n请先备份 Termux 数据，此操作无法撤销。",
+                   "Permanently remove Termux and its data for user 0 on these devices?\n\n{0}\n\nBack up Termux data first. This cannot be undone.", list),
+                TermuxHeader, MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+                return;
+        }
         var removals = rows.Where(r => r.Cells[_termux.Index].Value is true).ToHashSet();
         bool fixedPort = _fixedPort.Checked;
         bool clean = _clean.Checked;

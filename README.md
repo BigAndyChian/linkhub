@@ -4,10 +4,10 @@ Choose a Windows x64 tool below. Download the ZIP from its release page, extract
 
 | Tool and documentation | Use it to | Release |
 | --- | --- | --- |
-| [LinkHub Updater](LinkHubUpdater/) | Discover LinkHub devices and update the LinkHub Android app from Cloudflare or a local APK. | [1.10.0](https://github.com/BigAndyChian/linkhub/releases/tag/linkhub-updater-v1.10.0) |
+| [LinkHub Updater](LinkHubUpdater/) | Discover LinkHub devices and update the LinkHub Android app from Cloudflare or a local APK. | [1.11.0](https://github.com/BigAndyChian/linkhub/releases/tag/linkhub-updater-v1.11.0) |
 | [LinkHub App Manager](LinkHubAppManager/) | Browse, install and uninstall Android apps or capture screenshots over USB or network ADB. | [1.3.0](https://github.com/BigAndyChian/linkhub/releases/tag/linkhub-app-manager-v1.3.0) |
 
-**Updater 1.10.0** selects Termux removal by default when it detects `com.termux` on an eligible device. Back up Termux data or clear **Remove Termux** in step 2 to keep it.
+**Updater 1.11.0** verifies APK Signature Scheme v2/v3 signatures against the pinned LinkHub certificate and checks the transferred APK hash on the device for every update. Termux removal is unchecked by default and requires confirmation; the port 5555 option is enabled by default and remembered on this PC.
 
 ## Build from source
 

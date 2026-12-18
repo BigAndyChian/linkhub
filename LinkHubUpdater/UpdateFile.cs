@@ -11,7 +11,7 @@ namespace LinkHubUpdater;
 internal sealed record UpdateFile(string Path, long Version, bool Reused, string Sha256)
 {
     public const string Package = "com.linknlink.app.device.isg";
-    private static readonly Uri Source = new("https://files.bestcon.net.cn/LinkHub/updates/latest.apk");
+    internal static Uri Source { get; set; } = new("https://files.bestcon.net.cn/LinkHub/updates/latest.apk");
     private static readonly HttpClient Http = new(new HttpClientHandler { AllowAutoRedirect = false })
     {
         Timeout = TimeSpan.FromMinutes(2)
@@ -55,7 +55,9 @@ internal sealed record UpdateFile(string Path, long Version, bool Reused, string
                     probe.Headers.ETag is { IsWeak: false } confirmed && confirmed.Equals(probeValidator))
                 {
                     ClearPartial(partial, partialStampPath, partialStampTemp);
-                    return new UpdateFile(path, ReadVersion(path), true, localHash!);
+                    long version = ReadVersion(path);
+                    await ApkSignature.VerifyAsync(path, ct).ConfigureAwait(false);
+                    return new UpdateFile(path, version, true, localHash!);
                 }
                 if (generation == 0)
                 {
@@ -69,7 +71,9 @@ internal sealed record UpdateFile(string Path, long Version, bool Reused, string
                 probe.Headers.ETag is { IsWeak: false } current && current.Equals(validator))
             {
                 ClearPartial(partial, partialStampPath, partialStampTemp);
-                return new UpdateFile(path, ReadVersion(path), true, localHash);
+                long version = ReadVersion(path);
+                await ApkSignature.VerifyAsync(path, ct).ConfigureAwait(false);
+                return new UpdateFile(path, version, true, localHash);
             }
 
             if (probe.StatusCode == HttpStatusCode.NotFound)
@@ -373,7 +377,11 @@ internal sealed record UpdateFile(string Path, long Version, bool Reused, string
             throw new IOException(L("收到的文件长度与预期不符。", "Downloaded file length does not match the expected size."));
 
         long version;
-        try { version = ReadVersion(partial); }
+        try
+        {
+            version = ReadVersion(partial);
+            await ApkSignature.VerifyAsync(partial, ct).ConfigureAwait(false);
+        }
         catch (InvalidDataException)
         {
             ClearPartial(partial, partialStampPath, partialStampTemp);
@@ -423,6 +431,7 @@ internal sealed record UpdateFile(string Path, long Version, bool Reused, string
     {
         using var guard = File.OpenRead(path);
         long version = await Task.Run(() => ReadVersion(path), ct).ConfigureAwait(false);
+        await ApkSignature.VerifyAsync(path, ct).ConfigureAwait(false);
         return new UpdateFile(path, version, false, await HashAsync(path, ct).ConfigureAwait(false));
     }
 
@@ -433,6 +442,7 @@ internal sealed record UpdateFile(string Path, long Version, bool Reused, string
         {
             if (Convert.ToHexString(await SHA256.HashDataAsync(input, ct).ConfigureAwait(false)) != Sha256)
                 throw new InvalidDataException(L("升级文件已变化，请重新加载。", "The APK has changed. Reload it before updating."));
+            await ApkSignature.VerifyAsync(Path, ct).ConfigureAwait(false);
             input.Position = 0;
             return input;
         }

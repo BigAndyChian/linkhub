@@ -59,16 +59,24 @@ internal sealed class Adb
         var stdout = child.StandardOutput.ReadToEndAsync();
         var stderr = child.StandardError.ReadToEndAsync();
         IOException? inputError = null;
-        if (writeInput is not null)
+        try
         {
-            try { await writeInput(child.StandardInput.BaseStream, ct).ConfigureAwait(false); }
-            catch (IOException ex) { inputError = ex; }
-            finally { child.StandardInput.Close(); }
+            if (writeInput is not null)
+            {
+                try { await writeInput(child.StandardInput.BaseStream, ct).ConfigureAwait(false); }
+                catch (IOException ex) { inputError = ex; }
+                finally { child.StandardInput.Close(); }
+            }
+            try { await child.WaitForExitAsync(ct).ConfigureAwait(false); }
+            catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
+            {
+                throw new IOException(L("ADB 操作超时，请检查设备连接。", "ADB timed out. Check the device connection."));
+            }
         }
-        try { await child.WaitForExitAsync(ct).ConfigureAwait(false); }
-        catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
+        catch
         {
-            throw new IOException(L("ADB 操作超时，请检查设备连接。", "ADB timed out. Check the device connection."));
+            try { if (!child.HasExited) child.Kill(); } catch (InvalidOperationException) { } catch (System.ComponentModel.Win32Exception) { }
+            throw;
         }
         string output = (await stdout.ConfigureAwait(false) + "\n" + await stderr.ConfigureAwait(false)).Trim();
         if (child.ExitCode != 0 || inputError is not null)
@@ -139,7 +147,7 @@ internal sealed class Adb
     private Task<string> Shell(string endpoint, CancellationToken ct, params string[] args) =>
         RunAsync(["-s", endpoint, "shell", .. args], ct);
 
-    public async Task<IReadOnlyList<Device>> DiscoverAsync(CancellationToken ct)
+    public async Task<IReadOnlyList<Device>> DiscoverAsync(CancellationToken ct, bool scanLan = true)
     {
         var endpoints = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         string listed = await RunAsync(["devices"], ct);
@@ -159,22 +167,25 @@ internal sealed class Adb
                 && IPEndPoint.TryParse(fields[^1], out var ep))
                 endpoints.Add(ep.ToString());
         }
-        var legacy = new System.Collections.Concurrent.ConcurrentBag<string>();
-        await Parallel.ForEachAsync(LocalV4Range(), new ParallelOptions { MaxDegreeOfParallelism = 48, CancellationToken = ct },
-            async (ip, token) =>
-            {
-                using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
-                limit.CancelAfter(300);
-                using var tcp = new TcpClient(AddressFamily.InterNetwork);
-                try
+        if (scanLan)
+        {
+            var legacy = new System.Collections.Concurrent.ConcurrentBag<string>();
+            await Parallel.ForEachAsync(LocalV4Range(), new ParallelOptions { MaxDegreeOfParallelism = 48, CancellationToken = ct },
+                async (ip, token) =>
                 {
-                    await tcp.ConnectAsync(ip, 5555, limit.Token);
-                    legacy.Add($"{ip}:5555");
-                }
-                catch (SocketException) { }
-                catch (OperationCanceledException) when (!token.IsCancellationRequested) { }
-            });
-        endpoints.UnionWith(legacy);
+                    using var limit = CancellationTokenSource.CreateLinkedTokenSource(token);
+                    limit.CancelAfter(300);
+                    using var tcp = new TcpClient(AddressFamily.InterNetwork);
+                    try
+                    {
+                        await tcp.ConnectAsync(ip, 5555, limit.Token);
+                        legacy.Add($"{ip}:5555");
+                    }
+                    catch (SocketException) { }
+                    catch (OperationCanceledException) when (!token.IsCancellationRequested) { }
+                });
+            endpoints.UnionWith(legacy);
+        }
         var found = new System.Collections.Concurrent.ConcurrentBag<Device>();
         await Parallel.ForEachAsync(endpoints, new ParallelOptions { MaxDegreeOfParallelism = 6, CancellationToken = ct },
             async (endpoint, token) =>
@@ -299,12 +310,11 @@ internal sealed class Adb
             var pushProgress = new InlineProgress(value => percent.Report(5 + Math.Clamp(value, 0, 100) * 65 / 100));
             await PushAsync(["-s", endpoint, "push", apk.Path, remotePath], ct, 900, pushProgress);
             percent.Report(70);
-            if (confirmClean != null)
-            {
-                string digest = await RunAsync(["-s", endpoint, "shell", "sha256sum", remotePath], ct, 120);
-                if (!digest.Trim().Equals($"{apk.Sha256}  {remotePath}", StringComparison.OrdinalIgnoreCase))
-                    throw new IOException(L("设备端 APK 校验失败，未卸载。", "APK verification failed on device. Nothing removed."));
-            }
+            string digest = await RunAsync(["-s", endpoint, "shell", "sha256sum", remotePath], ct, 120);
+            if (!digest.Trim().Equals($"{apk.Sha256}  {remotePath}", StringComparison.OrdinalIgnoreCase))
+                throw new IOException(confirmClean != null
+                    ? L("设备端 APK 校验失败，未卸载。", "APK verification failed on device. Nothing removed.")
+                    : L("设备端 APK 校验失败，未安装。", "APK verification failed on device. Nothing installed."));
             stage.Report(L("正在写入 Android 安装会话", "Writing APK to the Android install session"));
             percent.Report(72);
             string write = await Shell(endpoint, ct, "pm", "install-write", "-S", size, session, "base.apk", remotePath);

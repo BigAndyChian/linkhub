@@ -1,5 +1,6 @@
 param([switch]$Publish, [switch]$Test)
 $ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.IO.Compression.FileSystem
 Push-Location $PSScriptRoot
 try {
     $exe = "$env:LOCALAPPDATA\LinkHubUpdater\dotnet\dotnet.exe"
@@ -15,12 +16,17 @@ try {
     if ($Publish) {
         $version = ([xml](Get-Content $project -Raw)).Project.PropertyGroup.Version
         $name = "LinkHubUpdater-$version-win-x64"
-        $stage = "obj/stage/$([Guid]::NewGuid())/$name"
+        $stageRoot = "obj/stage/$([Guid]::NewGuid())"
+        $stage = "$stageRoot/$name"
         $zip = "dist/$name.zip"
         if (Test-Path $zip) { throw "$zip already exists" }
-        Invoke-SdkCommand publish $project --no-build -c Release -o $stage '-p:CopyOutputSymbolsToPublishDirectory=false'
-        New-Item -ItemType Directory -Force dist | Out-Null
-        [IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path $stage).Path, (Join-Path $PSScriptRoot $zip), [IO.Compression.CompressionLevel]::Optimal, $true)
-        Get-FileHash $zip
+        try {
+            Invoke-SdkCommand publish $project --no-build -c Release -o $stage '-p:CopyOutputSymbolsToPublishDirectory=false'
+            New-Item -ItemType Directory -Force dist | Out-Null
+            [IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path $stage).Path, (Join-Path $PSScriptRoot $zip), [IO.Compression.CompressionLevel]::Optimal, $true)
+            Get-FileHash $zip
+        } finally {
+            if (Test-Path $stageRoot) { Remove-Item -Recurse -Force $stageRoot -ErrorAction SilentlyContinue }
+        }
     }
 } finally { Pop-Location }
