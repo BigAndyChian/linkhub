@@ -2,7 +2,7 @@
 
 A Windows x64 tool for updating the LinkHub Android app. Target package: `com.linknlink.app.device.isg`. It updates the app for Android user 0 and can update up to three devices at once.
 
-## Using version 1.11.0
+## Using version 1.12.1
 
 1. Extract the complete ZIP to a writable folder and run `LinkHubUpdater.exe`. On startup, the app checks the cloud APK and discovers ADB devices, mDNS wireless debugging services, and devices on LAN port 5555. You can also connect manually.
 2. Enable Wireless debugging on the device. Discovery retries automatically; click **Rescan** on step 2 to search again. For a manual connection, enter the device IP address and connection port in their separate fields. The pairing port is different from the connection port. You can manually connect multiple devices.
@@ -45,5 +45,6 @@ The publish script stages files under `obj/stage` and creates a self-contained Z
 
 - **v1.10.0** adds per-device Termux detection and optional removal after LinkHub version verification.
 - **v1.11.0** adds APK Signature Scheme v2/v3 verification with a pinned signer certificate fingerprint, verifies the transferred APK with SHA-256 on the device for every update, remembers the port 5555 option (enabled by default), disables Termux removal by default with an explicit confirmation, adds global crash logging, and cleans up publish staging directories.
+- **v1.12.0 / v1.12.1** redesign the interface with card-based pages, a segmented step indicator, clearer action hierarchy and vertically balanced content; fix spinner icon clipping, the language dropdown popup and the status strip spacing; use Figtree for Latin text (bundled under SIL OFL 1.1, see `Assets/Fonts/OFL.txt`) and DengXian (等线) for Chinese with system font fallbacks (Microsoft YaHei UI, Microsoft JhengHei UI, Yu Gothic UI, Malgun Gothic); validate Clean install eligibility before transferring the APK.
 
 The updater verifies the APK Signature Scheme v2/v3 signature and requires the signer certificate SHA-256 fingerprint to match the pinned LinkHub certificate (`4804D0E1EAAA845204DEB96AF81C3864F0F5C5EFD52F0DCB4FBD605E15C88531`). SHA-256 detects changes to the APK after it has been loaded, and the device-side SHA-256 check verifies the transferred file again before every installation, including normal updates. Device identification relies on the installed package, model, and serial number when available. If a serial number is unavailable, the tool cannot rule out a device swap with another unit of the same model. Real-device installation, reboot, and cross-model compatibility checks have not been completed.

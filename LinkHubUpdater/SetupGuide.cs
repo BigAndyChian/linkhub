@@ -22,9 +22,9 @@ internal sealed class SetupGuide : Form
     ];
     private readonly string[] _imageFiles = ["about-version.png", "wireless-debugging.png"];
     private readonly List<Image> _images = [];
-    private readonly Label _stepTitle = new() { AutoSize = true, Font = new Font("Segoe UI", 17, FontStyle.Bold), ForeColor = UiTheme.Text, Margin = new Padding(0, 0, 0, 8) };
-    private readonly Label _instructionsLabel = new() { AutoSize = true, MaximumSize = new Size(830, 0), Dock = DockStyle.Fill, TextAlign = ContentAlignment.TopLeft, ForeColor = UiTheme.Muted, Margin = new Padding(0, 0, 0, 6) };
-    private readonly Label _tapHint = new() { AutoSize = true, MaximumSize = new Size(830, 0), ForeColor = UiTheme.Accent, BackColor = UiTheme.AccentSoft, Font = UiTheme.CreateBodyFont(10.5f, FontStyle.Bold), Padding = new Padding(12, 8, 12, 8), Margin = new Padding(0, 2, 0, 5) };
+    private readonly Label _stepTitle = new() { AutoSize = true, ForeColor = UiTheme.Text, Margin = new Padding(0, 0, 0, 8) };
+    private readonly Label _instructionsLabel = new() { AutoSize = true, MaximumSize = new Size(830, 0), Dock = DockStyle.Fill, TextAlign = ContentAlignment.TopLeft, ForeColor = UiTheme.Muted, Margin = new Padding(0, 0, 0, 6), BackColor = Color.Transparent };
+    private readonly Label _tapHint = new() { AutoSize = true, MaximumSize = new Size(830, 0), ForeColor = UiTheme.Accent, BackColor = UiTheme.AccentSoft, Padding = new Padding(12, 8, 12, 8), Margin = new Padding(0, 2, 0, 5) };
     private readonly PictureBox _picture = new() { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.FromArgb(249, 250, 252), BorderStyle = BorderStyle.FixedSingle, Margin = new Padding(0, 6, 0, 12) };
     private readonly FluentButton _previous = new() { AutoSize = true, Text = L("上一步", "Previous") };
     private readonly FluentButton _next = new() { AutoSize = true, Text = L("下一步", "Next") };
@@ -42,7 +42,7 @@ internal sealed class SetupGuide : Form
         MinimumSize = new Size(760, 600);
         BackColor = UiTheme.Canvas;
         ForeColor = UiTheme.Text;
-        Font = UiTheme.CreateBodyFont(10f);
+        Font = UiFont.ForText(Text, 10f, UiWeight.Regular);
 
         for (int i = 0; i < _imageFiles.Length; i++)
         {
@@ -104,9 +104,12 @@ internal sealed class SetupGuide : Form
         using var batch = new LayoutBatch(_stepTitle.Parent!);
         _current = index;
         _stepTitle.Text = _titles[index];
+        _stepTitle.Font = UiFont.ForText(_stepTitle.Text, 17f, UiWeight.Bold);
         _instructionsLabel.Text = _instructions[index] + Environment.NewLine +
             L("截图中的菜单文字为英文。不同设备或系统语言的菜单名称可能略有不同。", "Menu labels in the screenshots are in English. Names may vary slightly by device or system language.");
+        _instructionsLabel.Font = UiFont.ForText(_instructionsLabel.Text, 10f, UiWeight.Regular);
         _tapHint.Text = _tapHints[index];
+        _tapHint.Font = UiFont.ForText(_tapHint.Text, 10.5f, UiWeight.SemiBold);
         _picture.Image = _images[index];
         _previous.Enabled = index > 0;
         _next.Enabled = index < _titles.Length - 1;

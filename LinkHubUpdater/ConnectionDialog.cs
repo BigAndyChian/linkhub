@@ -19,7 +19,7 @@ internal sealed class ConnectionDialog : Form
         MinimizeBox = MaximizeBox = false;
         BackColor = UiTheme.Canvas;
         ForeColor = UiTheme.Text;
-        Font = UiTheme.CreateBodyFont(10f);
+        Font = UiFont.ForText(Text, 10f, UiWeight.Regular);
         Padding = new Padding(14);
         AutoSize = true;
         AutoSizeMode = AutoSizeMode.GrowAndShrink;
@@ -33,22 +33,28 @@ internal sealed class ConnectionDialog : Form
             BackColor = UiTheme.Surface,
             Margin = new Padding(0)
         };
-        panel.Controls.Add(new Label
+        var instructions = new Label
         {
             AutoSize = true,
             MaximumSize = new Size(450, 0),
             ForeColor = UiTheme.Muted,
+            BackColor = Color.Transparent,
             Margin = new Padding(0, 0, 0, 6),
             Text = L("在设备的无线调试页面查看 IP 地址和连接端口，分别填写。不要填写配对端口。", "On the device's Wireless debugging screen, enter the IP address and connection port in separate fields. Do not use the pairing port.")
-        });
+        };
+        instructions.Font = UiFont.ForText(instructions.Text, 10f, UiWeight.Regular);
+        panel.Controls.Add(instructions);
 
-        _ip.Font = _port.Font = UiTheme.CreateBodyFont(10f);
+        _ip.Font = _port.Font = UiFont.Latin(10f, UiWeight.Regular);
         _ip.ForeColor = _port.ForeColor = UiTheme.Text;
+        _ip.BackColor = _port.BackColor = UiTheme.Surface;
         _ip.Margin = _port.Margin = new Padding(0, 2, 0, 2);
         var fields = new BufferedFlow { AutoSize = true, WrapContents = false, Margin = new Padding(0, 8, 0, 12), BackColor = UiTheme.Surface };
-        fields.Controls.Add(new Label { Text = L("IP 地址", "IP address"), AutoSize = true, Anchor = AnchorStyles.Left, ForeColor = UiTheme.Muted, Margin = new Padding(0, 8, 8, 0) });
+        string ipLabel = L("IP 地址", "IP address");
+        string portLabel = L("端口", "Port");
+        fields.Controls.Add(new Label { Text = ipLabel, AutoSize = true, Anchor = AnchorStyles.Left, ForeColor = UiTheme.Muted, BackColor = Color.Transparent, Font = UiFont.ForText(ipLabel, 10f, UiWeight.Regular), Margin = new Padding(0, 8, 8, 0) });
         fields.Controls.Add(_ip);
-        fields.Controls.Add(new Label { Text = L("端口", "Port"), AutoSize = true, Anchor = AnchorStyles.Left, ForeColor = UiTheme.Muted, Margin = new Padding(16, 8, 8, 0) });
+        fields.Controls.Add(new Label { Text = portLabel, AutoSize = true, Anchor = AnchorStyles.Left, ForeColor = UiTheme.Muted, BackColor = Color.Transparent, Font = UiFont.ForText(portLabel, 10f, UiWeight.Regular), Margin = new Padding(16, 8, 8, 0) });
         fields.Controls.Add(_port);
         panel.Controls.Add(fields);
 

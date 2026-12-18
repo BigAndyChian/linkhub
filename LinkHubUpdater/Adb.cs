@@ -249,7 +249,17 @@ internal sealed class Adb
             throw new IOException(connection);
         long version = await VersionAsync(endpoint, ct);
         string model = await Shell(endpoint, ct, "getprop", "ro.product.model");
-        string serial = (await Shell(endpoint, ct, "getprop", "ro.serialno")).Trim();
+        string serial = FirstLine(await Shell(endpoint, ct, "getprop", "ro.serialno"));
+        if (string.IsNullOrWhiteSpace(serial) || serial.Equals("unknown", StringComparison.OrdinalIgnoreCase))
+        {
+            try
+            {
+                string bootSerial = FirstLine(await Shell(endpoint, ct, "getprop", "ro.boot.serialno"));
+                if (!string.IsNullOrWhiteSpace(bootSerial) && !bootSerial.Equals("unknown", StringComparison.OrdinalIgnoreCase))
+                    serial = bootSerial;
+            }
+            catch (IOException ex) { Diagnostics.Record(endpoint, "Serial fallback: " + ex.Message); }
+        }
         bool hasTermux = false;
         if (checkTermux)
         {
@@ -258,6 +268,10 @@ internal sealed class Adb
         }
         return new(endpoint, model.Split('\n')[0].Trim(), version, serial, hasTermux);
     }
+
+    private static string FirstLine(string output) => output.Split('\n')[0].Trim();
+
+    public Task ValidateCleanInstallAsync(Device device, CancellationToken ct) => CheckCleanInstallAsync(device, ct);
 
     private async Task<long> VersionAsync(string endpoint, CancellationToken ct)
     {

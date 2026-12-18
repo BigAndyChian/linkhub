@@ -18,6 +18,8 @@ async Task Reject<T>(Func<Task> action, string name) where T : Exception
     catch (T) { Check(true, name); return; }
     throw new Exception("Did not reject " + name);
 }
+static bool FindButton(Control root, string text) =>
+    root.Controls.Cast<Control>().Any(child => (child is Button button && button.Text == text) || FindButton(child, text));
 Exception? failure = null;
 var thread = new Thread(() =>
 {
@@ -33,9 +35,7 @@ var thread = new Thread(() =>
             using var connection = new ConnectionDialog();
             Check(guide.Text == (zh ? "开启无线调试" : "Wireless debugging"), locale + " embedded guide");
             Check(connection.Text == (zh ? "手动连接" : "Manual connection"), locale + " manual connection dialog");
-            var layout = main.Controls.OfType<TableLayoutPanel>().Single();
-            var buttons = layout.Controls.OfType<FlowLayoutPanel>().Single();
-            Check(buttons.Controls.OfType<Button>().Any(b => b.Text == (zh ? "本地APK安装" : "Install local APK")),
+            Check(FindButton(main, zh ? "本地APK安装" : "Install local APK"),
                 locale + " local APK button");
         }
         UpdaterForm.CheckLayout();
@@ -46,6 +46,9 @@ thread.SetApartmentState(ApartmentState.STA);
 thread.Start();
 thread.Join();
 if (failure != null) throw failure;
+Check(UiFont.Latin(10f).Name == "Figtree", "Figtree latin font loaded");
+Check(UiFont.ForText("中文", 10f).Name != "Figtree", "CJK font resolved");
+Check(UiFont.NeedsFallback("升级 22001") && !UiFont.NeedsFallback("Upgrade 22001"), "mixed script detection");
 using var testRsa = RSA.Create(2048);
 var certificateRequest = new CertificateRequest("CN=LinkHub Test", testRsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
 using var testCertificate = certificateRequest.CreateSelfSigned(DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddDays(30));

@@ -47,22 +47,27 @@ internal sealed partial class UpdaterForm
 
     private void Preview(string lang)
     {
-        Text = "LinkHub Updater 1.11.0";
-        _versionBadge.Text = "v1.11.0";
+        Text = "LinkHub Updater 1.12.1";
+        _versionBadge.Text = "v1.12.1";
         using var icon = new Icon("Assets/LinkHub.ico", 48, 48);
         _brandIcon.Image?.Dispose();
         _brandIcon.Image = icon.ToBitmap();
         Size = MinimumSize;
         _apk = new UpdateFile("fixture", 22001, false, "");
+        _downloadKind = StatusKind.Success;
         _detected = [new Device("192.0.2.1:36433", "A3", 22101, "A"),
                      new Device("192.0.2.2:5555", "E3-DBB1", 20091, "B", true)];
+        _connectionKind = StatusKind.Success;
         _initialConnection = () => LF("✓  已发现 {0} 台 LinkHub", "✓  LinkHub devices found ({0})", 2);
-        Meter(100, L("升级文件已就绪", "Update ready"));
+        SetLabel(_status, L("下载完成，升级文件已保存到 Cache。自动发现设备后可点击继续，也可手动连接。", "APK saved to Cache. Continue after a device is discovered, or connect manually."), 9.5f, UiWeight.Regular, TextRole.Muted);
+        Meter(100, L("下载 100%", "Downloaded 100%"));
         RefreshPage();
+        PerformLayout();
         CapturePage("welcome");
         _next.PerformClick();
         if (_page != 1 || _grid.Rows.Count != 2 || _next.Enabled) throw new Exception("Continue");
         if (!_clean.Visible || _clean.Checked || _clean.Width > _clean.Parent!.Width) throw new Exception("Clean install option");
+        if (!_fixedPort.Visible || !_fixedPort.Checked) throw new Exception("Port 5555 option");
         CapturePage("selection");
         _selectAll.PerformClick();
         if (!_next.Enabled || Selected().Length != 1) throw new Exception("Eligibility");
@@ -89,27 +94,58 @@ internal sealed partial class UpdaterForm
         MinimumSize = minimum;
         Size = minimum;
         _page = 2;
+        SetLabel(_upgradeTitle, LF("正在升级 {0} 台设备…", "Updating {0} device(s)…", 2), 12.5f, UiWeight.SemiBold, TextRole.Normal);
+        SetLabel(_upgradeHint, L("请保持 LinkHub 和电脑的网络连接。", "Keep your PC and LinkHub connected to the network."), 9.5f, UiWeight.Regular, TextRole.Muted);
+        UpdateUpgradeProgress(52);
         RefreshPage();
         Meter(52, LF("升级 {0}%", "Updating {0}%", 52));
+        PerformLayout();
         CapturePage("progress");
         _page = 3;
+        _verifiedCount.Text = "1";
+        _warningCount.Text = "0";
+        _failedCount.Text = "0";
+        _cancelledCount.Text = "0";
+        _cancelledTile.Visible = false;
         RefreshPage();
+        PerformLayout();
         CapturePage("results");
-        Console.WriteLine($"Layout {lang} {ClientSize} grid={_grid.Height}");
+        Console.WriteLine($"Layout {UiText.LanguageCode} {ClientSize} grid={_grid.Height}");
     }
 
     private void CapturePage(string page)
     {
         PerformLayout();
-        if (_deviceCard.Visible && _grid.Height < _grid.ColumnHeadersHeight + _grid.RowTemplate.Height * 2)
+        if (_page > 0 && _grid.Visible && _grid.Height < _grid.ColumnHeadersHeight + _grid.RowTemplate.Height * Math.Min(3, Math.Max(1, _grid.Rows.Count)))
             throw new Exception($"{page} grid height {_grid.Height}");
-        foreach (Button b in _next.Parent!.Controls)
-            if (b.Visible && !b.Parent!.ClientRectangle.Contains(b.Bounds))
-                throw new Exception($"{page} clipped {b.Text} {b.Bounds} in {b.Parent.ClientSize}");
+        foreach (Button button in AllControls(this).OfType<Button>())
+        {
+            if (button.Visible && button.Parent is not null &&
+                (!button.Parent.ClientRectangle.Contains(button.Bounds) || button.Width < 10 || button.Height < 10))
+                throw new Exception($"{page} clipped {button.Text} {button.Bounds} in {button.Parent.ClientSize}");
+        }
+        foreach (Control control in AllControls(this))
+        {
+            if (!control.Visible || control.Parent is null) continue;
+            if (control is Label or FluentCheckBox)
+            {
+                if (control.Right > control.Parent.ClientRectangle.Right + 2 || control.Bottom > control.Parent.ClientRectangle.Bottom + 2)
+                    throw new Exception($"{page} overflow {(control is Label l ? l.Text : ((CheckBox)control).Text)} {control.Bounds} in {control.Parent.ClientSize}");
+            }
+        }
         if (UiText.LanguageCode is not ("en" or "zh-cn" or "fr")) return;
         using var image = new Bitmap(Width, Height);
         DrawToBitmap(image, new Rectangle(Point.Empty, Size));
         Directory.CreateDirectory("obj/preview");
         image.Save($"obj/preview/{UiText.LanguageCode}-{page}.png");
+    }
+
+    private static IEnumerable<Control> AllControls(Control root)
+    {
+        foreach (Control child in root.Controls)
+        {
+            yield return child;
+            foreach (Control descendant in AllControls(child)) yield return descendant;
+        }
     }
 }

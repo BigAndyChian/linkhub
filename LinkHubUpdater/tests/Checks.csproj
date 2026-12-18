@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="../Assets/Setup/*.png" Link="Assets/Setup/%(Filename)%(Extension)" />
-    <Compile Include="../UpdaterForm.cs;../ConnectionDialog.cs;../SetupGuide.cs;../ModernControls.cs;../UiText.cs;../Adb.cs;../Diagnostics.cs;../UpdateFile.cs;../ApkSignature.cs" />
+    <EmbeddedResource Include="../Assets/Fonts/*.ttf" Link="Assets/Fonts/%(Filename)%(Extension)" />
+    <Compile Include="../UpdaterForm.cs;../ConnectionDialog.cs;../SetupGuide.cs;../ModernControls.cs;../Typography.cs;../UiText.cs;../Adb.cs;../Diagnostics.cs;../UpdateFile.cs;../ApkSignature.cs" />
   </ItemGroup>
 </Project>
