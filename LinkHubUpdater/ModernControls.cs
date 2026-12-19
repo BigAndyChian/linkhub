@@ -119,7 +119,7 @@ internal static class UiTheme
         button.Font = UiFont.Latin(10f, UiWeight.SemiBold);
         button.Cursor = Cursors.Hand;
         button.Margin = new Padding(5, 3, 5, 3);
-        button.MinimumSize = new Size(96, 40);
+        button.MinimumSize = new Size(92, 38);
     }
 
     private static void Configure(Button button, bool primary)
@@ -131,7 +131,7 @@ internal static class UiTheme
         button.Font = UiFont.Latin(10f, UiWeight.SemiBold);
         button.Cursor = Cursors.Hand;
         button.Margin = new Padding(5, 3, 5, 3);
-        button.MinimumSize = new Size(primary ? 118 : 96, 40);
+        button.MinimumSize = new Size(primary ? 112 : 92, 38);
     }
 
     internal static GraphicsPath RoundedPath(Rectangle bounds, int radius)
@@ -225,7 +225,7 @@ internal sealed class FluentButton : Button
     {
         var textSize = MixedText.Measure(Text, FontSize, Weight);
         int horizontal = LogicalToDeviceUnits(Compact ? (Glyph.Length == 0 ? 26 : 44) : (Glyph.Length == 0 ? 34 : 54));
-        int vertical = LogicalToDeviceUnits(Compact ? 10 : 18);
+        int vertical = LogicalToDeviceUnits(Compact ? 10 : 14);
         return new Size(Math.Max(MinimumSize.Width, textSize.Width + horizontal),
             Math.Max(MinimumSize.Height, textSize.Height + vertical));
     }
@@ -562,8 +562,8 @@ internal sealed class WorkflowStepper : Control
 
     public WorkflowStepper()
     {
-        Height = 58;
-        MinimumSize = new Size(420, 58);
+        Height = 50;
+        MinimumSize = new Size(420, 50);
         BackColor = UiTheme.Canvas;
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint |
             ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
@@ -595,7 +595,7 @@ internal sealed class WorkflowStepper : Control
         int gap = LogicalToDeviceUnits(10);
         int segmentWidth = Math.Max(1, (Width - gap * 2) / 3);
         int height = Height - LogicalToDeviceUnits(4);
-        int radius = LogicalToDeviceUnits(11);
+        int radius = LogicalToDeviceUnits(10);
         for (int i = 0; i < 3; ++i)
         {
             bool complete = _finished || i < _currentStep;

@@ -7,11 +7,11 @@ internal sealed partial class UpdaterForm : Form
 {
     private readonly Adb _adb = new();
     private readonly CancellationTokenSource _lifetime = new();
-    private readonly Label _title = new() { AutoSize = true, Margin = new Padding(0, 2, 10, 0) };
-    private readonly Label _versionBadge = new() { AutoSize = true, Padding = new Padding(8, 3, 8, 3), Margin = new Padding(2, 11, 0, 0) };
-    private readonly PictureBox _brandIcon = new() { Size = new Size(36, 36), SizeMode = PictureBoxSizeMode.Zoom, Margin = new Padding(0, 2, 10, 0), BackColor = Color.Transparent };
-    private readonly FluentComboBox _language = new() { Width = 190, Height = 36, Margin = new Padding(0, 4, 0, 0), FontSize = 9.5f };
-    private readonly WorkflowStepper _stepper = new() { Dock = DockStyle.Fill, Margin = new Padding(0, 2, 0, 8) };
+    private readonly Label _title = new() { AutoSize = true, Margin = new Padding(0, 1, 8, 0) };
+    private readonly Label _versionBadge = new() { AutoSize = true, Padding = new Padding(7, 2, 7, 2), Margin = new Padding(2, 9, 0, 0) };
+    private readonly PictureBox _brandIcon = new() { Size = new Size(34, 34), SizeMode = PictureBoxSizeMode.Zoom, Margin = new Padding(0, 1, 8, 0), BackColor = Color.Transparent };
+    private readonly FluentComboBox _language = new() { Width = 180, Height = 34, Margin = new Padding(0, 3, 0, 0), FontSize = 9.5f };
+    private readonly WorkflowStepper _stepper = new() { Dock = DockStyle.Fill, Margin = new Padding(0, 2, 0, 4) };
     private readonly StatusIcon _downloadIcon0 = new() { Margin = new Padding(0, 2, 8, 0) };
     private readonly StatusIcon _connectedIcon0 = new() { Margin = new Padding(0, 2, 8, 0) };
     private readonly Label _download0 = new() { AutoSize = true, Margin = new Padding(0) };
@@ -54,34 +54,34 @@ internal sealed partial class UpdaterForm : Form
 
     private readonly BufferedTable _shell = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, BackColor = UiTheme.Canvas };
     private readonly Panel _contentHost = new() { Dock = DockStyle.Fill, BackColor = UiTheme.Canvas };
-    private readonly BufferedTable _page0 = new() { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 3, BackColor = UiTheme.Canvas, Margin = new Padding(0) };
-    private readonly BufferedTable _page1 = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, BackColor = UiTheme.Canvas, Margin = new Padding(0) };
-    private readonly BufferedTable _page2 = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, BackColor = UiTheme.Canvas, Margin = new Padding(0) };
-    private readonly BufferedTable _page3 = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, BackColor = UiTheme.Canvas, Margin = new Padding(0) };
+    private readonly BufferedTable _page0 = new() { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, BackColor = UiTheme.Canvas, Margin = new Padding(0) };
+    private readonly BufferedTable _page1 = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 1, BackColor = UiTheme.Canvas, Margin = new Padding(0) };
+    private readonly BufferedTable _page2 = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 1, BackColor = UiTheme.Canvas, Margin = new Padding(0) };
+    private readonly BufferedTable _page3 = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 1, BackColor = UiTheme.Canvas, Margin = new Padding(0) };
     private readonly BufferedTable _page1Content = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, BackColor = UiTheme.Canvas, Margin = new Padding(0), AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
     private readonly BufferedTable _page2Content = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, BackColor = UiTheme.Canvas, Margin = new Padding(0), AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
     private readonly BufferedTable _page3Content = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, BackColor = UiTheme.Canvas, Margin = new Padding(0), AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
-    private readonly SurfacePanel _updateCard = new() { Dock = DockStyle.Fill, Padding = new Padding(22, 18, 22, 18), Margin = new Padding(0, 0, 8, 0), CornerRadius = 14, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
-    private readonly SurfacePanel _welcomeCard = new() { Dock = DockStyle.Fill, Padding = new Padding(22, 18, 22, 18), Margin = new Padding(8, 0, 0, 0), CornerRadius = 14, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
-    private readonly SurfacePanel _statusStrip = new() { Dock = DockStyle.Fill, Padding = new Padding(14, 12, 14, 12), Margin = new Padding(0, 0, 0, 10), CornerRadius = 12 };
-    private readonly SurfacePanel _optionsCard = new() { Dock = DockStyle.Fill, Padding = new Padding(18, 14, 18, 12), Margin = new Padding(0, 0, 0, 10), CornerRadius = 12, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
-    private readonly SurfacePanel _deviceCard = new() { Dock = DockStyle.Fill, Padding = new Padding(0), Margin = new Padding(0), CornerRadius = 14, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
-    private readonly SurfacePanel _upgradeCard = new() { Dock = DockStyle.Fill, Padding = new Padding(22, 16, 22, 16), Margin = new Padding(0, 0, 0, 12), CornerRadius = 14, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
-    private readonly SurfacePanel _resultsCard = new() { Dock = DockStyle.Fill, Padding = new Padding(22, 16, 22, 16), Margin = new Padding(0, 0, 0, 12), CornerRadius = 14, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
+    private readonly SurfacePanel _updateCard = new() { Dock = DockStyle.Fill, Padding = new Padding(18, 14, 18, 14), Margin = new Padding(0, 0, 7, 0), CornerRadius = 12, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
+    private readonly SurfacePanel _welcomeCard = new() { Dock = DockStyle.Fill, Padding = new Padding(18, 14, 18, 14), Margin = new Padding(7, 0, 0, 0), CornerRadius = 12, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
+    private readonly SurfacePanel _statusStrip = new() { Dock = DockStyle.Fill, Padding = new Padding(12, 9, 12, 9), Margin = new Padding(0, 0, 0, 8), CornerRadius = 11 };
+    private readonly SurfacePanel _optionsCard = new() { Dock = DockStyle.Fill, Padding = new Padding(16, 10, 16, 10), Margin = new Padding(0, 0, 0, 8), CornerRadius = 11, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
+    private readonly SurfacePanel _deviceCard = new() { Dock = DockStyle.Fill, Padding = new Padding(0), Margin = new Padding(0), CornerRadius = 12, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
+    private readonly SurfacePanel _upgradeCard = new() { Dock = DockStyle.Fill, Padding = new Padding(18, 12, 18, 12), Margin = new Padding(0, 0, 0, 8), CornerRadius = 12, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
+    private readonly SurfacePanel _resultsCard = new() { Dock = DockStyle.Fill, Padding = new Padding(18, 12, 18, 12), Margin = new Padding(0, 0, 0, 8), CornerRadius = 12, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
     private readonly BufferedTable _updateLayout = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 5, BackColor = UiTheme.Surface, Margin = new Padding(0), AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
     private readonly BufferedTable _welcomeLayout = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, BackColor = UiTheme.Surface, Margin = new Padding(0), AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
     private readonly BufferedTable _optionsGrid = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, BackColor = UiTheme.Surface, Margin = new Padding(0), AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
     private readonly BufferedTable _deviceLayout = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, BackColor = UiTheme.Surface, Margin = new Padding(0), AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
     private readonly BufferedTable _upgradeLayout = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, BackColor = UiTheme.Surface, Margin = new Padding(0), AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
     private readonly BufferedTable _resultsLayout = new() { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 3, BackColor = UiTheme.Surface, Margin = new Padding(0), AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
-    private readonly BufferedTable _footer = new() { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, BackColor = UiTheme.Canvas, Margin = new Padding(0, 6, 0, 0), Padding = new Padding(0, 12, 0, 0), AutoSize = true };
+    private readonly BufferedTable _footer = new() { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, BackColor = UiTheme.Canvas, Margin = new Padding(0, 4, 0, 0), Padding = new Padding(0, 10, 0, 0), AutoSize = true };
     private readonly BufferedFlow _footerLeft = new() { AutoSize = true, WrapContents = false, FlowDirection = FlowDirection.LeftToRight, Margin = new Padding(0), BackColor = UiTheme.Canvas };
     private readonly BufferedFlow _footerRight = new() { AutoSize = true, WrapContents = false, FlowDirection = FlowDirection.RightToLeft, Margin = new Padding(0), BackColor = UiTheme.Canvas };
     private readonly BufferedFlow _updateActions = new() { AutoSize = true, WrapContents = false, FlowDirection = FlowDirection.LeftToRight, Margin = new Padding(0, 10, 0, 0), BackColor = UiTheme.Surface };
     private readonly BufferedFlow _welcomeActions = new() { AutoSize = true, WrapContents = false, FlowDirection = FlowDirection.LeftToRight, Margin = new Padding(0, 10, 0, 0), BackColor = UiTheme.Surface };
     private readonly BufferedTable _stripGrid = new() { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Margin = new Padding(0), BackColor = UiTheme.Surface };
     private readonly BufferedFlow _deviceTools = new() { AutoSize = true, WrapContents = false, FlowDirection = FlowDirection.RightToLeft, Margin = new Padding(0), BackColor = UiTheme.Surface };
-    private readonly Panel _gridHost = new() { Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top, Height = 160, Margin = new Padding(6, 0, 6, 8), BackColor = UiTheme.Surface };
+    private readonly Panel _gridHost = new() { Anchor = AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Top, Height = 140, Margin = new Padding(6, 0, 6, 4), BackColor = UiTheme.Surface };
     private readonly Label _termuxNote = new() { AutoSize = true, Margin = new Padding(0, 8, 0, 0) };
     private readonly DataGridViewCheckBoxColumn _termux = new() { HeaderText = "", FillWeight = 110, SortMode = DataGridViewColumnSortMode.NotSortable };
     private readonly HashSet<string> _removeTermux = new(StringComparer.Ordinal);
@@ -95,14 +95,14 @@ internal sealed partial class UpdaterForm : Form
         AllowUserToAddRows = false, AllowUserToDeleteRows = false, AllowUserToResizeRows = false,
         AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill, SelectionMode = DataGridViewSelectionMode.FullRowSelect
     };
-    private readonly FluentButton _next = new() { AutoSize = true, MinimumSize = new Size(118, 40) };
-    private readonly FluentButton _secondary = new() { AutoSize = true, MinimumSize = new Size(108, 40) };
-    private readonly FluentButton _local = new() { AutoSize = true, MinimumSize = new Size(108, 40) };
-    private readonly FluentButton _manual = new() { AutoSize = true, MinimumSize = new Size(108, 40) };
-    private readonly FluentButton _manualP1 = new() { AutoSize = true, MinimumSize = new Size(108, 40) };
-    private readonly FluentButton _guide = new() { AutoSize = true, MinimumSize = new Size(108, 40) };
-    private readonly FluentButton _selectAll = new() { AutoSize = true, MinimumSize = new Size(86, 32), Compact = true, FontSize = 9f, Weight = UiWeight.Medium };
-    private readonly FluentButton _rescan = new() { AutoSize = true, MinimumSize = new Size(86, 32), Compact = true, FontSize = 9f, Weight = UiWeight.Medium };
+    private readonly FluentButton _next = new() { AutoSize = true, MinimumSize = new Size(112, 38) };
+    private readonly FluentButton _secondary = new() { AutoSize = true, MinimumSize = new Size(100, 38) };
+    private readonly FluentButton _local = new() { AutoSize = true, MinimumSize = new Size(100, 38) };
+    private readonly FluentButton _manual = new() { AutoSize = true, MinimumSize = new Size(100, 38) };
+    private readonly FluentButton _manualP1 = new() { AutoSize = true, MinimumSize = new Size(100, 38) };
+    private readonly FluentButton _guide = new() { AutoSize = true, MinimumSize = new Size(100, 38) };
+    private readonly FluentButton _selectAll = new() { AutoSize = true, MinimumSize = new Size(82, 30), Compact = true, FontSize = 9f, Weight = UiWeight.Medium };
+    private readonly FluentButton _rescan = new() { AutoSize = true, MinimumSize = new Size(82, 30), Compact = true, FontSize = 9f, Weight = UiWeight.Medium };
     private readonly System.Windows.Forms.Timer _detectionTimer = new() { Interval = 8_000 };
     private IReadOnlyList<Device> _detected = Array.Empty<Device>();
     private Task<IReadOnlyList<Device>>? _activeDiscovery;
@@ -148,7 +148,7 @@ internal sealed partial class UpdaterForm : Form
             _brandIcon.Image = appIcon.ToBitmap();
         }
         Font = UiFont.Latin(10f, UiWeight.Regular);
-        ClientSize = new Size(1000, 680);
+        ClientSize = new Size(900, 540);
         AutoScroll = true;
         DoubleBuffered = true;
         AutoScaleDimensions = new SizeF(96, 96);
@@ -158,11 +158,11 @@ internal sealed partial class UpdaterForm : Form
         ForeColor = UiTheme.Text;
         Padding = new Padding(0);
 
-        _title.Font = UiFont.Latin(23f, UiWeight.Bold);
+        _title.Font = UiFont.Latin(21f, UiWeight.Bold);
         _title.ForeColor = UiTheme.Text;
         _versionBadge.BackColor = UiTheme.AccentSoft;
         _versionBadge.ForeColor = UiTheme.Accent;
-        _versionBadge.Font = UiFont.Latin(9f, UiWeight.SemiBold);
+        _versionBadge.Font = UiFont.Latin(8.5f, UiWeight.SemiBold);
 
         BuildHeader();
         BuildPages();
@@ -263,7 +263,13 @@ internal sealed partial class UpdaterForm : Form
         ApplyLanguage();
         ApplyTheme();
         UpdateWindowLimits();
-        Load += (_, _) => UpdateWindowLimits();
+        Load += (_, _) =>
+        {
+            UpdateWindowLimits();
+            UpdateTextWrap();
+            UpdateDeviceCardHeight();
+            FitWindowHeight();
+        };
         DpiChanged += (_, _) => BeginInvoke(UpdateWindowLimits);
     }
 
@@ -276,7 +282,7 @@ internal sealed partial class UpdaterForm : Form
         var right = new BufferedFlow { AutoSize = true, WrapContents = false, FlowDirection = FlowDirection.LeftToRight, Anchor = AnchorStyles.Right, Margin = new Padding(0), BackColor = UiTheme.Canvas };
         _language.BackColor = Color.Transparent;
         right.Controls.Add(_language);
-        var header = new BufferedTable { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 2, RowCount = 1, Margin = new Padding(0, 0, 0, 4), BackColor = UiTheme.Canvas };
+        var header = new BufferedTable { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 2, RowCount = 1, Margin = new Padding(0, 0, 0, 2), BackColor = UiTheme.Canvas };
         header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         header.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         header.Controls.Add(brand, 0, 0);
@@ -291,19 +297,17 @@ internal sealed partial class UpdaterForm : Form
         // Page 0: update file + device connection cards, centered vertically
         _page0.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
         _page0.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-        _page0.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
         _page0.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        _page0.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
         for (int i = 0; i < 5; i++) _updateLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         var updateHeader = new BufferedTable { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 2, RowCount = 1, Margin = new Padding(0), BackColor = UiTheme.Surface };
         updateHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         updateHeader.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         updateHeader.Controls.Add(_updateTitle, 0, 0);
         updateHeader.Controls.Add(_apkBadge, 1, 0);
-        var downloadRow = new BufferedFlow { AutoSize = true, WrapContents = false, FlowDirection = FlowDirection.LeftToRight, Margin = new Padding(0, 10, 0, 0), BackColor = UiTheme.Surface };
+        var downloadRow = new BufferedFlow { AutoSize = true, WrapContents = false, FlowDirection = FlowDirection.LeftToRight, Margin = new Padding(0, 8, 0, 0), BackColor = UiTheme.Surface };
         downloadRow.Controls.Add(_downloadIcon0);
         downloadRow.Controls.Add(_download0);
-        var progressStack = new BufferedTable { Dock = DockStyle.Fill, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 1, RowCount = 3, Margin = new Padding(0, 8, 0, 0), BackColor = UiTheme.Surface };
+        var progressStack = new BufferedTable { Dock = DockStyle.Fill, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, ColumnCount = 1, RowCount = 3, Margin = new Padding(0, 6, 0, 0), BackColor = UiTheme.Surface };
         progressStack.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         progressStack.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         progressStack.RowStyles.Add(new RowStyle(SizeType.AutoSize));
@@ -313,8 +317,9 @@ internal sealed partial class UpdaterForm : Form
         _bar.BackColor = UiTheme.Surface;
         _updateActions.Controls.Add(_secondary);
         _updateActions.Controls.Add(_local);
-        _secondary.Margin = new Padding(0, 3, 8, 3);
-        _local.Margin = new Padding(0, 3, 0, 3);
+        _updateActions.Margin = new Padding(0, 8, 0, 0);
+        _secondary.Margin = new Padding(0, 2, 8, 2);
+        _local.Margin = new Padding(0, 2, 0, 2);
         _updateLayout.Controls.Add(updateHeader, 0, 0);
         _updateLayout.Controls.Add(downloadRow, 0, 1);
         _updateLayout.Controls.Add(_updateDescription, 0, 2);
@@ -323,26 +328,25 @@ internal sealed partial class UpdaterForm : Form
         _updateCard.Controls.Add(_updateLayout);
 
         for (int i = 0; i < 4; i++) _welcomeLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        var connectedRow = new BufferedFlow { AutoSize = true, WrapContents = false, FlowDirection = FlowDirection.LeftToRight, Margin = new Padding(0, 10, 0, 0), BackColor = UiTheme.Surface };
+        var connectedRow = new BufferedFlow { AutoSize = true, WrapContents = false, FlowDirection = FlowDirection.LeftToRight, Margin = new Padding(0, 8, 0, 0), BackColor = UiTheme.Surface };
         connectedRow.Controls.Add(_connectedIcon0);
         connectedRow.Controls.Add(_connected0);
         _welcomeActions.Controls.Add(_manual);
         _welcomeActions.Controls.Add(_guide);
-        _manual.Margin = new Padding(0, 3, 8, 3);
-        _guide.Margin = new Padding(0, 3, 0, 3);
+        _welcomeActions.Margin = new Padding(0, 8, 0, 0);
+        _manual.Margin = new Padding(0, 2, 8, 2);
+        _guide.Margin = new Padding(0, 2, 0, 2);
         _welcomeLayout.Controls.Add(_welcomeTitle, 0, 0);
         _welcomeLayout.Controls.Add(connectedRow, 0, 1);
         _welcomeLayout.Controls.Add(_connectDescription, 0, 2);
         _welcomeLayout.Controls.Add(_welcomeActions, 0, 3);
         _welcomeCard.Controls.Add(_welcomeLayout);
 
-        _page0.Controls.Add(_updateCard, 0, 1);
-        _page0.Controls.Add(_welcomeCard, 1, 1);
+        _page0.Controls.Add(_updateCard, 0, 0);
+        _page0.Controls.Add(_welcomeCard, 1, 0);
 
-        // Page 1: centered column of status strip, options, notice and device card
-        _page1.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+        // Page 1: status strip, options, notice and device card
         _page1.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        _page1.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
         _stripGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33f));
         _stripGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.34f));
         _stripGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.33f));
@@ -375,9 +379,9 @@ internal sealed partial class UpdaterForm : Form
         };
         _optionsGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         for (int i = 0; i < 4; i++) _optionsGrid.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        _portNote.Margin = new Padding(22, 3, 0, 0);
-        _clean.Margin = new Padding(0, 5, 0, 0);
-        _termuxNote.Margin = new Padding(0, 6, 0, 0);
+        _portNote.Margin = new Padding(22, 2, 0, 0);
+        _clean.Margin = new Padding(0, 3, 0, 0);
+        _termuxNote.Margin = new Padding(0, 4, 0, 0);
         _optionsGrid.Controls.Add(_fixedPort, 0, 0);
         _optionsGrid.Controls.Add(_portNote, 0, 1);
         _optionsGrid.Controls.Add(_clean, 0, 2);
@@ -388,12 +392,10 @@ internal sealed partial class UpdaterForm : Form
         _page1Content.Controls.Add(_statusStrip, 0, 0);
         _page1Content.Controls.Add(_optionsCard, 0, 1);
         _page1Content.Controls.Add(_notice, 0, 2);
-        _page1.Controls.Add(_page1Content, 0, 1);
+        _page1.Controls.Add(_page1Content, 0, 0);
 
-        // Page 2: upgrade progress + device card centered vertically
-        _page2.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+        // Page 2: upgrade progress + device card
         _page2.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        _page2.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
         var upgradeHeader = new BufferedTable { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 2, RowCount = 1, Margin = new Padding(0), BackColor = UiTheme.Surface };
         upgradeHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         upgradeHeader.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
@@ -411,17 +413,15 @@ internal sealed partial class UpdaterForm : Form
         _page2Content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         _page2Content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         _page2Content.Controls.Add(_upgradeCard, 0, 0);
-        _page2.Controls.Add(_page2Content, 0, 1);
+        _page2.Controls.Add(_page2Content, 0, 0);
 
-        // Page 3: results summary + device card centered vertically
-        _page3.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
+        // Page 3: results summary + device card
         _page3.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        _page3.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
         BuildStatTiles();
         _resultsLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         _resultsLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         _resultsLayout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        var resultFlow = new BufferedFlow { AutoSize = true, WrapContents = true, FlowDirection = FlowDirection.LeftToRight, Margin = new Padding(0, 10, 0, 0), BackColor = UiTheme.Surface };
+        var resultFlow = new BufferedFlow { AutoSize = true, WrapContents = true, FlowDirection = FlowDirection.LeftToRight, Margin = new Padding(0, 6, 0, 0), BackColor = UiTheme.Surface };
         resultFlow.Controls.Add(_verifiedTile);
         resultFlow.Controls.Add(_warningTile);
         resultFlow.Controls.Add(_failedTile);
@@ -435,11 +435,11 @@ internal sealed partial class UpdaterForm : Form
         _page3Content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         _page3Content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         _page3Content.Controls.Add(_resultsCard, 0, 0);
-        _page3.Controls.Add(_page3Content, 0, 1);
+        _page3.Controls.Add(_page3Content, 0, 0);
 
         // Device card
-        _deviceTitle.Margin = new Padding(0, 4, 0, 0);
-        _deviceHeader = new BufferedTable { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 2, RowCount = 1, Margin = new Padding(0), Padding = new Padding(16, 10, 12, 4), BackColor = UiTheme.Surface };
+        _deviceTitle.Margin = new Padding(0, 2, 0, 0);
+        _deviceHeader = new BufferedTable { Dock = DockStyle.Fill, AutoSize = true, ColumnCount = 2, RowCount = 1, Margin = new Padding(0), Padding = new Padding(14, 6, 10, 2), BackColor = UiTheme.Surface };
         _deviceHeader.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
         _deviceHeader.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
         _deviceTools.Controls.Add(_rescan);
@@ -525,11 +525,11 @@ internal sealed partial class UpdaterForm : Form
         _grid.BorderStyle = BorderStyle.None;
         _grid.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
         _grid.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
-        _grid.ColumnHeadersHeight = 40;
+        _grid.ColumnHeadersHeight = 38;
         _grid.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-        _grid.RowTemplate.Height = 44;
-        _grid.RowTemplate.DefaultCellStyle.Padding = new Padding(6, 4, 6, 4);
-        _grid.DefaultCellStyle.Padding = new Padding(6, 4, 6, 4);
+        _grid.RowTemplate.Height = 40;
+        _grid.RowTemplate.DefaultCellStyle.Padding = new Padding(5, 2, 5, 2);
+        _grid.DefaultCellStyle.Padding = new Padding(5, 2, 5, 2);
         _grid.ColumnHeadersDefaultCellStyle.WrapMode = DataGridViewTriState.False;
         _grid.Columns[0].HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleCenter;
         _grid.Columns[0].DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
@@ -600,7 +600,7 @@ internal sealed partial class UpdaterForm : Form
         _shell.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         _shell.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         _shell.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        _shell.Padding = new Padding(28, 16, 28, 14);
+        _shell.Padding = new Padding(20, 10, 20, 10);
         _shell.Controls.Add(_header, 0, 0);
         _shell.Controls.Add(_stepper, 0, 1);
         _shell.Controls.Add(_contentHost, 0, 2);
@@ -757,18 +757,20 @@ internal sealed partial class UpdaterForm : Form
         var area = Screen.FromControl(this).WorkingArea;
         var work = area.Size;
         var header = _grid.ColumnHeadersDefaultCellStyle.Font ?? UiFont.Latin(9f, UiWeight.SemiBold);
-        int[] baseWidths = [72, 96, 128, 116, 156, 100];
+        int[] baseWidths = [66, 90, 120, 110, 150, 96];
         foreach (DataGridViewColumn column in _grid.Columns)
         {
             int title = TextRenderer.MeasureText(column.HeaderText, header).Width + Px(24);
             column.MinimumWidth = Math.Max(title, Px(baseWidths[Math.Min(column.Index, baseWidths.Length - 1)]));
         }
-        _grid.ColumnHeadersHeight = Px(40);
-        _grid.RowTemplate.Height = Px(44);
-        foreach (DataGridViewRow row in _grid.Rows) row.Height = Px(44);
+        _grid.ColumnHeadersHeight = Px(38);
+        _grid.RowTemplate.Height = Px(40);
+        foreach (DataGridViewRow row in _grid.Rows) row.Height = Px(40);
         int columns = _grid.Columns.Cast<DataGridViewColumn>().Sum(c => c.MinimumWidth);
-        int width = Math.Max(Px(940), columns + Px(96));
-        var content = new Size(width, Px(660));
+        int cardButtons = Math.Max(_secondary.PreferredSize.Width + _local.PreferredSize.Width + Px(16),
+            _manual.PreferredSize.Width + _guide.PreferredSize.Width + Px(16));
+        int width = Math.Max(Px(880), Math.Max(columns + Px(88), cardButtons + Px(140)));
+        var content = new Size(width, Px(360));
         var outer = SizeFromClientSize(content);
         MinimumSize = new Size(Math.Min(work.Width, outer.Width), Math.Min(work.Height, outer.Height));
         AutoScrollMinSize = content;
@@ -787,16 +789,16 @@ internal sealed partial class UpdaterForm : Form
         if (_shell.IsDisposed) return;
         int Px(int value) => LogicalToDeviceUnits(value);
         int inner = Math.Max(Px(360), ClientSize.Width - _shell.Padding.Horizontal);
-        int cardInner = Math.Max(Px(200), (inner - Px(16)) / 2 - Px(56));
+        int cardInner = Math.Max(Px(180), (inner - Px(14)) / 2 - Px(44));
         foreach (var label in new[] { _updateDescription, _connectDescription, _download0, _connected0 })
             label.MaximumSize = new Size(cardInner, 0);
-        int optionCol = Math.Max(Px(220), inner - Px(56));
+        int optionCol = Math.Max(Px(200), inner - Px(68));
         _portNote.MaximumSize = new Size(optionCol, 0);
-        _termuxNote.MaximumSize = new Size(Math.Max(Px(220), inner - Px(52)), 0);
-        _upgradeHint.MaximumSize = new Size(Math.Max(Px(240), inner - Px(60)), 0);
-        _resultsSubtitle.MaximumSize = new Size(Math.Max(Px(240), inner - Px(60)), 0);
-        _status.MaximumSize = new Size(Math.Max(Px(180), cardInner), 0);
-        _notice.MaximumSize = new Size(Math.Max(Px(240), inner - Px(24)), 0);
+        _termuxNote.MaximumSize = new Size(Math.Max(Px(200), inner - Px(44)), 0);
+        _upgradeHint.MaximumSize = new Size(Math.Max(Px(220), inner - Px(48)), 0);
+        _resultsSubtitle.MaximumSize = new Size(Math.Max(Px(220), inner - Px(48)), 0);
+        _status.MaximumSize = new Size(Math.Max(Px(160), cardInner), 0);
+        _notice.MaximumSize = new Size(Math.Max(Px(220), inner - Px(24)), 0);
         _emptyLabel.MaximumSize = new Size(0, 0);
         UpdateStatusStripHeight();
     }
@@ -806,8 +808,8 @@ internal sealed partial class UpdaterForm : Form
         if (_statusStrip.IsDisposed) return;
         int Px(int value) => LogicalToDeviceUnits(value);
         int inner = Math.Max(Px(360), ClientSize.Width - _shell.Padding.Horizontal);
-        int colWidth = Math.Max(Px(150), (inner - Px(28)) / 3);
-        int textWidth = Math.Max(Px(80), colWidth - Px(36));
+        int colWidth = Math.Max(Px(140), (inner - Px(24)) / 3);
+        int textWidth = Math.Max(Px(70), colWidth - Px(42));
         int Measure(Label label)
         {
             string text = string.IsNullOrEmpty(label.Text) ? " " : label.Text;
@@ -824,28 +826,36 @@ internal sealed partial class UpdaterForm : Form
     {
         if (_shell.IsDisposed) return;
         int Px(int value) => LogicalToDeviceUnits(value);
-        int rows = Math.Max(1, _grid.Rows.Count);
-        int desired = _grid.ColumnHeadersHeight + rows * _grid.RowTemplate.Height + Px(6);
-        int other;
-        if (_page == 1)
+        int rows = Math.Clamp(_grid.Rows.Count, 1, 4);
+        int gridHeight = _grid.ColumnHeadersHeight + rows * _grid.RowTemplate.Height + Px(4);
+        if (_gridHost.Height != gridHeight) _gridHost.Height = gridHeight;
+    }
+
+    private void FitWindowHeight()
+    {
+        if (!IsHandleCreated || WindowState != FormWindowState.Normal) return;
+        int Px(int value) => LogicalToDeviceUnits(value);
+        UpdateDeviceCardHeight();
+        PerformLayout();
+        int contentHeight;
+        if (_page == 0)
         {
-            other = _statusStrip.Height + _statusStrip.Margin.Vertical + _optionsCard.Height + _optionsCard.Margin.Vertical
-                  + (_notice.Visible ? _notice.Height + _notice.Margin.Vertical : 0)
-                  + _deviceHeader.Height + Px(16) + _deviceLayout.Margin.Vertical;
-        }
-        else if (_page == 2)
-        {
-            other = _upgradeCard.Height + _upgradeCard.Margin.Vertical + _deviceHeader.Height + Px(20);
+            contentHeight = Math.Max(_updateCard.PreferredSize.Height, _welcomeCard.PreferredSize.Height) + Px(2);
         }
         else
         {
-            other = _resultsCard.Height + _resultsCard.Margin.Vertical + _deviceHeader.Height + Px(20);
+            var content = _page == 1 ? _page1Content : _page == 2 ? _page2Content : _page3Content;
+            contentHeight = content.PreferredSize.Height + Px(2);
         }
-        int available = _contentHost.ClientSize.Height > 0
-            ? _contentHost.ClientSize.Height
-            : Math.Max(Px(260), ClientSize.Height - Px(210));
-        int gridHeight = Math.Max(Px(116), Math.Min(desired, available - other));
-        if (_gridHost.Height != gridHeight) _gridHost.Height = gridHeight;
+        int chrome = _shell.Padding.Vertical + _header.Height + _header.Margin.Vertical
+                   + _stepper.Height + _stepper.Margin.Vertical
+                   + _footer.Height + _footer.Margin.Vertical + Px(2);
+        int target = Math.Max(Px(330), chrome + contentHeight);
+        var area = Screen.FromControl(this).WorkingArea;
+        int maxClient = Math.Max(Px(330), area.Height - (Height - ClientSize.Height));
+        target = Math.Min(target, maxClient);
+        if (Math.Abs(ClientSize.Height - target) > 2)
+            ClientSize = new Size(ClientSize.Width, target);
     }
 
     private DataGridViewRow[] Selected() => _grid.Rows.Cast<DataGridViewRow>()
@@ -883,9 +893,9 @@ internal sealed partial class UpdaterForm : Form
 
         Text = $"LinkHub Updater {typeof(UpdaterForm).Assembly.GetName().Version?.ToString(3)}";
         _title.Text = "LinkHub Updater";
-        _title.Font = UiFont.Latin(23f, UiWeight.Bold);
+        _title.Font = UiFont.Latin(21f, UiWeight.Bold);
         _versionBadge.Text = $"v{typeof(UpdaterForm).Assembly.GetName().Version?.ToString(3)}";
-        _versionBadge.Font = UiFont.Latin(9f, UiWeight.SemiBold);
+        _versionBadge.Font = UiFont.Latin(8.5f, UiWeight.SemiBold);
         SetLabel(_updateTitle, L("升级文件", "Update file"), 12.5f, UiWeight.SemiBold, TextRole.Normal);
         SetLabel(_updateDescription, L("从 Cloudflare 下载最新 LinkHub APK，或安装本地 APK 文件。", "Download the latest LinkHub APK from Cloudflare or install a local file."), 9.5f, UiWeight.Regular, TextRole.Muted);
         SetLabel(_welcomeTitle, L("设备连接", "Device connection"), 12.5f, UiWeight.SemiBold, TextRole.Normal);
@@ -1052,6 +1062,7 @@ internal sealed partial class UpdaterForm : Form
         UpdateTextWrap();
         UpdateDeviceCardHeight();
         PerformLayout();
+        FitWindowHeight();
     }
 
     private Task<IReadOnlyList<Device>> FindDevicesAsync()

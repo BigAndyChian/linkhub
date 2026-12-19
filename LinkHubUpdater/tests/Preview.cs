@@ -47,8 +47,8 @@ internal sealed partial class UpdaterForm
 
     private void Preview(string lang)
     {
-        Text = "LinkHub Updater 1.12.3";
-        _versionBadge.Text = "v1.12.3";
+        Text = "LinkHub Updater 1.12.4";
+        _versionBadge.Text = "v1.12.4";
         using var icon = new Icon("Assets/LinkHub.ico", 48, 48);
         _brandIcon.Image?.Dispose();
         _brandIcon.Image = icon.ToBitmap();
@@ -87,7 +87,7 @@ internal sealed partial class UpdaterForm
         RefreshPage();
         var minimum = MinimumSize;
         MinimumSize = Size.Empty;
-        ClientSize = new Size(780, 510);
+        ClientSize = new Size(780, 300);
         PerformLayout();
         if (!VerticalScroll.Visible || !HorizontalScroll.Visible || Controls[0].Height < AutoScrollMinSize.Height)
             throw new Exception($"No scroll {DisplayRectangle} {Controls[0].Size}");

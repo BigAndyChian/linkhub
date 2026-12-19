@@ -235,10 +235,25 @@ internal sealed class Adb
             throw new IOException(L("配对失败，请重新检查配对端口和配对码。", "Pairing failed. Check the pairing port and code."));
     }
 
-    private async Task<bool> HasTermuxAsync(string endpoint, CancellationToken ct)
+    private async Task<bool> HasTermuxAsync(string endpoint, CancellationToken ct, int seconds = 12)
     {
-        var output = await Shell(endpoint, ct, "pm", "list", "packages", "--user", "0", "com.termux");
+        var output = await RunAsync(["-s", endpoint, "shell", "pm", "list", "packages", "--user", "0", "com.termux"], ct, seconds);
         return output.Split('\n', StringSplitOptions.TrimEntries).Contains("package:com.termux");
+    }
+
+    private async Task<bool?> ProbeTermuxInstalledAsync(string endpoint, CancellationToken ct)
+    {
+        for (int attempt = 0; attempt < 2; ++attempt)
+        {
+            try
+            {
+                if (attempt > 0) await RunAsync(["connect", endpoint], ct, 8);
+                return await HasTermuxAsync(endpoint, ct, 30);
+            }
+            catch (IOException) when (attempt == 0) { }
+            catch (IOException) { return null; }
+        }
+        return null;
     }
 
     internal async Task<Device> IdentifyAsync(string endpoint, CancellationToken ct, bool checkTermux = true)
@@ -373,6 +388,54 @@ internal sealed class Adb
         stage.Report(L("正在验证版本并启动", "Verifying version and launching"));
         long current = await VersionAsync(endpoint, ct);
         if (current != apk.Version) throw new IOException(LF("安装后版本为 {0}，预期 {1}。", "Installed version {0}, expected {1}.", current, apk.Version));
+        string? warning = null;
+        void AddWarning(string message) => warning = warning is null ? message : warning + " " + message;
+
+        // Remove Termux before launching the app so app startup cannot disturb the ADB transport.
+        if (removeTermux && device.HasTermux)
+        {
+            bool attempted = false;
+            string? failure = null;
+            try
+            {
+                if (await HasTermuxAsync(endpoint, ct))
+                {
+                    var verified = await IdentifyAsync(endpoint, ct, false);
+                    if (verified != (live with { Version = apk.Version }))
+                        throw new IOException("Device identity changed before Termux removal.");
+                    attempted = true;
+                    string output = await RunAsync(["-s", endpoint, "shell", "pm", "uninstall", "--user", "0", "com.termux"], ct, 120);
+                    if (!Regex.IsMatch(output, @"(?m)^Success(?::|\s|$)"))
+                        failure = "pm uninstall returned: " + output.Trim();
+                }
+            }
+            catch (Exception ex) when (ex is IOException or System.ComponentModel.Win32Exception)
+            {
+                failure = ex.Message;
+            }
+            if (failure is not null && !attempted)
+            {
+                Diagnostics.Record(endpoint, "Termux removal skipped: " + failure);
+                AddWarning(L("LinkHub 已升级，未能确认 Termux 已删除。", "LinkHub updated. Termux removal could not be verified."));
+            }
+            else if (attempted)
+            {
+                bool? stillInstalled = await ProbeTermuxInstalledAsync(endpoint, ct);
+                if (stillInstalled == false)
+                {
+                    Diagnostics.Record(endpoint, failure is null
+                        ? "Removed com.termux for user 0."
+                        : "Removed com.termux for user 0 (confirmed by package list readback; " + failure + ")");
+                }
+                else
+                {
+                    string detail = stillInstalled is null ? "package list readback failed" : "com.termux is still listed for user 0";
+                    Diagnostics.Record(endpoint, "Termux removal failed: " + (failure ?? detail) + " | " + detail);
+                    AddWarning(L("LinkHub 已升级，未能确认 Termux 已删除。", "LinkHub updated. Termux removal could not be verified."));
+                }
+            }
+        }
+
         string activity;
         try
         {
@@ -382,40 +445,17 @@ internal sealed class Adb
         catch (IOException) { activity = ""; }
         string? component = activity.Split('\n').Select(s => s.Trim())
             .LastOrDefault(s => Regex.IsMatch(s, @"^com\.linknlink\.app\.device\.isg/[.A-Za-z0-9_$]+$"));
-        string? warning = null;
         if (component is null)
-            warning = L("已验证新版本，但找不到 App 启动入口。", "Verified, but the app launcher was not found.");
+            AddWarning(L("已验证新版本，但找不到 App 启动入口。", "Verified, but the app launcher was not found."));
         else
         {
             try
             {
                 string launch = await RunAsync(["-s", endpoint, "shell", "am", "start", "-W", "--user", "0", "-n", "'" + component + "'"], ct, 30);
                 if (!Regex.IsMatch(launch, @"(?m)^Status: ok\s*$"))
-                    warning = L("已验证新版本，但设备未确认 App 已启动。", "Verified, but the device did not confirm launch.");
+                    AddWarning(L("已验证新版本，但设备未确认 App 已启动。", "Verified, but the device did not confirm launch."));
             }
-            catch (IOException) { warning = L("已验证新版本，但启动 App 失败。", "Verified, but the app failed to launch."); }
-        }
-
-        // Finish cleanup before tcpip restarts the ADB transport.
-        if (removeTermux && device.HasTermux)
-        {
-            try
-            {
-                if (await HasTermuxAsync(endpoint, ct))
-                {
-                    var verified = await IdentifyAsync(endpoint, ct, false);
-                    if (verified != (live with { Version = apk.Version }))
-                        throw new IOException("Device identity changed before Termux removal.");
-                    RequireSuccess(await RunAsync(["-s", endpoint, "shell", "pm", "uninstall", "--user", "0", "com.termux"], ct, 120));
-                    if (await HasTermuxAsync(endpoint, ct)) throw new IOException("Termux is still installed.");
-                    Diagnostics.Record(endpoint, "Removed com.termux for user 0.");
-                }
-            }
-            catch (Exception ex) when (ex is IOException or System.ComponentModel.Win32Exception)
-            {
-                Diagnostics.Record(endpoint, "Termux removal: " + ex.Message);
-                warning = (L("LinkHub 已升级，未能确认 Termux 已删除。", "LinkHub updated. Termux removal could not be verified.") + " " + warning).Trim();
-            }
+            catch (IOException) { AddWarning(L("已验证新版本，但启动 App 失败。", "Verified, but the app failed to launch.")); }
         }
 
         if (fixedPort && IPEndPoint.Parse(endpoint).Port != 5555)
@@ -441,7 +481,7 @@ internal sealed class Adb
             }
             catch (IOException)
             {
-                warning = string.Join(" ", new[] { warning, L("已升级，端口 5555 配置未验证。", "Updated, but port 5555 could not be verified.") }.Where(s => s is not null));
+                AddWarning(L("已升级，端口 5555 配置未验证。", "Updated, but port 5555 could not be verified."));
             }
         }
         percent.Report(100);

@@ -146,6 +146,7 @@ try
         if (cmd.EndsWith("pm list packages --user 0 com.termux"))
         {
             if (mode == "queryError") throw new IOException("query error");
+            if (mode == "uninstall") return "package:com.termux";
             if (mode == "plugin" || (mode != "remains" && calls.Any(x => x.EndsWith("uninstall --user 0 com.termux"))))
                 return "package:com.termux.api";
             return "package:com.termux";
@@ -158,7 +159,11 @@ try
         };
         if (cmd.Contains("list packages -3")) return mode == "system" ? "" : "package:" + UpdateFile.Package;
         if (cmd.Contains("sha256sum")) return (mode == "digest" ? "bad" : file.Sha256.ToLowerInvariant()) + "  " + args[^1];
-        if (cmd.Contains("pm uninstall")) return mode == "uninstall" ? "Failure" : "Success";
+        if (cmd.Contains("pm uninstall"))
+        {
+            if (mode == "timeoutRemoved") throw new IOException("ADB timed out. Check the device connection.");
+            return mode == "uninstall" ? "Failure" : "Success";
+        }
         if (cmd.Contains("list packages"))
         {
             int code = mode == "equal" ? 11 : mode == "higher" ? 12 :
@@ -229,7 +234,7 @@ try
             Check(calls.Any(x => x.Contains("install-abandon")), "discard session " + scenario);
     }
     const string uninstallTermux = "pm uninstall --user 0 com.termux";
-    foreach (var scenario in new[] { "ok", "keep", "plugin", "queryError", "commit", "stale", "uninstall", "remains" })
+    foreach (var scenario in new[] { "ok", "keep", "plugin", "queryError", "commit", "stale", "uninstall", "remains", "timeoutRemoved" })
     {
         mode = scenario;
         calls.Clear();
@@ -240,7 +245,9 @@ try
         if (mode is "commit" or "stale") await Reject<IOException>(Update, "Termux update " + mode);
         else Check(((await Update()) != null) == (mode is "uninstall" or "remains"), "Termux warning " + mode);
         var removal = calls.FindIndex(x => x.EndsWith(uninstallTermux));
-        Check((removal >= 0) == (mode is "ok" or "uninstall" or "remains"), "Termux guard " + mode);
+        Check((removal >= 0) == (mode is "ok" or "uninstall" or "remains" or "timeoutRemoved"), "Termux guard " + mode);
+        if (mode == "timeoutRemoved")
+            Check(calls.Any(x => x.EndsWith("pm list packages --user 0 com.termux")), "Termux readback after timeout");
         if (removal >= 0)
         {
             int commitIndex = calls.FindIndex(x => x.Contains("install-commit"));
