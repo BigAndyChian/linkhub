@@ -1402,7 +1402,8 @@ internal sealed partial class UpdaterForm : Form
                     {
                         _busy = false;
                         RefreshPage();
-                        MessageBox.Show(this, $"{target.Model} · {target.Endpoint}\n\n{ex.Message}", CleanLabel, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        string hint = L("取消勾选「全新安装」即可正常升级；删除 Termux 不需要开启「全新安装」。", "Clear Clean install to perform a normal update. Removing Termux does not require Clean install.");
+                        MessageBox.Show(this, $"{target.Model} · {target.Endpoint}\n\n{ex.Message}\n\n{hint}", CleanLabel, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                         return;
                     }
                     catch (OperationCanceledException)

@@ -284,14 +284,16 @@ internal sealed class Adb
 
     private async Task CheckCleanInstallAsync(Device device, CancellationToken ct)
     {
+        if (string.IsNullOrWhiteSpace(device.Serial) || device.Serial.Equals("unknown", StringComparison.OrdinalIgnoreCase))
+            throw new IOException(L("全新安装需要可验证的设备序列号。", "Clean install requires a verified device serial number."));
         var users = await Shell(device.Endpoint, ct, "pm", "list", "users");
         var lines = users.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
-        var packages = await Shell(device.Endpoint, ct, "pm", "list", "packages", "-3", "--user", "0", UpdateFile.Package);
         if (lines.Length != 2 || lines[0] != "Users:" ||
-            !Regex.IsMatch(lines[1], @"^UserInfo\{0:[^}]*\}(?: running)?$") ||
-            !packages.Split('\n', StringSplitOptions.TrimEntries).Contains("package:" + UpdateFile.Package) ||
-            string.IsNullOrWhiteSpace(device.Serial) || device.Serial.Equals("unknown", StringComparison.OrdinalIgnoreCase))
-            throw new IOException(L("全新安装需要可验证的序列号、单用户设备和非系统应用。", "Clean install requires a verified serial, one user and a non-system app."));
+            !Regex.IsMatch(lines[1], @"^UserInfo\{0:[^}]*\}(?: running)?$"))
+            throw new IOException(L("全新安装仅支持单用户设备。", "Clean install requires a device with a single Android user."));
+        var packages = await Shell(device.Endpoint, ct, "pm", "list", "packages", "-3", "--user", "0", UpdateFile.Package);
+        if (!packages.Split('\n', StringSplitOptions.TrimEntries).Contains("package:" + UpdateFile.Package))
+            throw new IOException(L("全新安装仅支持非系统应用；当前 LinkHub 可能是系统预装应用。", "Clean install requires a non-system app. The installed LinkHub may be preinstalled as a system app."));
     }
 
     public async Task<string?> UpgradeAsync(Device device, UpdateFile apk, bool fixedPort,
