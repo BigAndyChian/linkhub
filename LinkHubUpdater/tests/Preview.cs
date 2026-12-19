@@ -47,8 +47,8 @@ internal sealed partial class UpdaterForm
 
     private void Preview(string lang)
     {
-        Text = "LinkHub Updater 1.12.2";
-        _versionBadge.Text = "v1.12.2";
+        Text = "LinkHub Updater 1.12.3";
+        _versionBadge.Text = "v1.12.3";
         using var icon = new Icon("Assets/LinkHub.ico", 48, 48);
         _brandIcon.Image?.Dispose();
         _brandIcon.Image = icon.ToBitmap();

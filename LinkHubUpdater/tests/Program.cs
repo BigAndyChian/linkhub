@@ -135,10 +135,14 @@ try
     string mode = "ok";
     var calls = new List<string>();
     var sink = new MemoryStream();
+    int installWriteSeconds = 0, shaSeconds = 0, commitSeconds = 0;
     var adb = new Adb(async (args, ct, seconds, input) =>
     {
         var cmd = string.Join(' ', args);
         calls.Add(cmd);
+        if (cmd.Contains("install-write")) installWriteSeconds = Math.Max(installWriteSeconds, seconds);
+        if (cmd.Contains("sha256sum")) shaSeconds = Math.Max(shaSeconds, seconds);
+        if (cmd.Contains("install-commit")) commitSeconds = Math.Max(commitSeconds, seconds);
         if (cmd.EndsWith("pm list packages --user 0 com.termux"))
         {
             if (mode == "queryError") throw new IOException("query error");
@@ -200,6 +204,8 @@ try
         else if (mode != "stale")
             Check(!calls.Any(x=>x.Contains("install-create")), "blocked before installation " + mode);
     }
+    Check(installWriteSeconds >= 600 && shaSeconds >= 300 && commitSeconds >= 300,
+        "long device operations use extended timeouts");
     Check(!calls.Any(x => x.Contains("pm uninstall")), "default mode does not remove apps");
     Task<string?> Clean() => adb.UpgradeAsync(device, file, false, new Progress<int>(), new Progress<string>(), default,
         target =>

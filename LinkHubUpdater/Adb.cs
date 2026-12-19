@@ -312,7 +312,7 @@ internal sealed class Adb
             throw new IOException(L("设备上的版本已等于或高于升级版本，请重新检查。", "The installed version is equal to or newer than the APK. Rescan before updating."));
         if (confirmClean != null) await CheckCleanInstallAsync(live, ct);
         string size = apkLength.ToString(CultureInfo.InvariantCulture);
-        string create = await Shell(endpoint, ct, "pm", "install-create", "-r", "--user", "0", "-S", size);
+        string create = await RunAsync(["-s", endpoint, "shell", "pm", "install-create", "-r", "--user", "0", "-S", size], ct, 30);
         var match = Regex.Match(create, @"Success:[^\r\n]*\[(\d+)\]");
         if (!match.Success) throw new IOException(create);
         string session = match.Groups[1].Value;
@@ -326,16 +326,16 @@ internal sealed class Adb
             var pushProgress = new InlineProgress(value => percent.Report(5 + Math.Clamp(value, 0, 100) * 65 / 100));
             await PushAsync(["-s", endpoint, "push", apk.Path, remotePath], ct, 900, pushProgress);
             percent.Report(70);
-            string digest = await RunAsync(["-s", endpoint, "shell", "sha256sum", remotePath], ct, 120);
+            string digest = await RunAsync(["-s", endpoint, "shell", "sha256sum", remotePath], ct, 300);
             if (!digest.Trim().Equals($"{apk.Sha256}  {remotePath}", StringComparison.OrdinalIgnoreCase))
                 throw new IOException(confirmClean != null
                     ? L("设备端 APK 校验失败，未卸载。", "APK verification failed on device. Nothing removed.")
                     : L("设备端 APK 校验失败，未安装。", "APK verification failed on device. Nothing installed."));
             stage.Report(L("正在写入 Android 安装会话", "Writing APK to the Android install session"));
             percent.Report(72);
-            string write = await Shell(endpoint, ct, "pm", "install-write", "-S", size, session, "base.apk", remotePath);
+            string write = await RunAsync(["-s", endpoint, "shell", "pm", "install-write", "-S", size, session, "base.apk", remotePath], ct, 600);
             RequireSuccess(write);
-            await Shell(endpoint, ct, "rm", "-f", remotePath);
+            await RunAsync(["-s", endpoint, "shell", "rm", "-f", remotePath], ct, 60);
             percent.Report(88);
             if (confirmClean != null)
             {
@@ -349,7 +349,7 @@ internal sealed class Adb
             }
             stage.Report(L("Android 正在安装", "Installing on Android"));
             percent.Report(90);
-            RequireSuccess(await RunAsync(["-s", endpoint, "shell", "pm", "install-commit", session], ct, 180));
+            RequireSuccess(await RunAsync(["-s", endpoint, "shell", "pm", "install-commit", session], ct, 300));
             committed = true;
             percent.Report(95);
         }
@@ -389,7 +389,7 @@ internal sealed class Adb
         {
             try
             {
-                string launch = await Shell(endpoint, ct, "am", "start", "-W", "--user", "0", "-n", "'" + component + "'");
+                string launch = await RunAsync(["-s", endpoint, "shell", "am", "start", "-W", "--user", "0", "-n", "'" + component + "'"], ct, 30);
                 if (!Regex.IsMatch(launch, @"(?m)^Status: ok\s*$"))
                     warning = L("已验证新版本，但设备未确认 App 已启动。", "Verified, but the device did not confirm launch.");
             }
@@ -425,7 +425,7 @@ internal sealed class Adb
             {
                 var currentEndpoint = IPEndPoint.Parse(endpoint);
                 string fixedEndpoint = new IPEndPoint(currentEndpoint.Address, 5555).ToString();
-                await RunAsync(["-s", endpoint, "tcpip", "5555"], ct);
+                await RunAsync(["-s", endpoint, "tcpip", "5555"], ct, 30);
                 bool connected = false;
                 for (int attempt = 0; attempt < 3 && !connected; attempt++)
                 {

@@ -4,7 +4,7 @@ Choose a Windows x64 tool below. Download the ZIP from its release page, extract
 
 | Tool and documentation | Use it to | Release |
 | --- | --- | --- |
-| [LinkHub Updater](LinkHubUpdater/) | Discover LinkHub devices and update the LinkHub Android app from Cloudflare or a local APK. | [1.12.2](https://github.com/BigAndyChian/linkhub/releases/tag/linkhub-updater-v1.12.2) |
+| [LinkHub Updater](LinkHubUpdater/) | Discover LinkHub devices and update the LinkHub Android app from Cloudflare or a local APK. | [1.12.3](https://github.com/BigAndyChian/linkhub/releases/tag/linkhub-updater-v1.12.3) |
 | [LinkHub App Manager](LinkHubAppManager/) | Browse, install and uninstall Android apps or capture screenshots over USB or network ADB. | [1.3.0](https://github.com/BigAndyChian/linkhub/releases/tag/linkhub-app-manager-v1.3.0) |
 
 **Updater 1.12.1** brings a redesigned card-based interface with a segmented step indicator, vertically balanced layout, and Figtree/DengXian typography. It verifies APK Signature Scheme v2/v3 signatures against the pinned LinkHub certificate and checks the transferred APK hash on the device for every update. Termux removal is unchecked by default and requires confirmation; the port 5555 option is enabled by default and remembered on this PC.
