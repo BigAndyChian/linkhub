@@ -1,22 +1,14 @@
 {
   "schemaVersion": 1,
-  "lastUpdated": "2026-12-18",
+  "lastUpdated": "2026-12-19",
   "tools": [
     {
       "id": "linkhub-updater",
       "name": "LinkHub Updater",
       "version": "1.12.4",
       "releaseTag": "linkhub-updater-v1.12.4",
-      "projectFile": "LinkHubUpdater/LinkHubUpdater.csproj",
-      "buildCommand": "./LinkHubUpdater/build.ps1 -Test -Publish"
-    },
-    {
-      "id": "linkhub-app-manager",
-      "name": "LinkHub App Manager",
-      "version": "1.3.0",
-      "projectFile": "LinkHubAppManager/src/LinkHubAppManager/LinkHubAppManager.csproj",
-      "buildCommand": "./LinkHubAppManager/scripts/Publish.ps1 -OutputFolder 'dist/LinkHubAppManager-1.3.0-win-x64'",
-      "releaseTag": "linkhub-app-manager-v1.3.0"
+      "projectFile": "LinkHubUpdater.csproj",
+      "buildCommand": "./build.ps1 -Test -Publish"
     }
   ],
   "androidApks": [
