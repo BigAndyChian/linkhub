@@ -24,7 +24,7 @@ internal static class Program
         {
             if (!instance.WaitOne(0))
             {
-                MessageBox.Show(L("这个目录中的 LinkHub Updater 已在运行。", "LinkHub Updater is already running in this folder."), "LinkHub Updater");
+                UiDialog.Show(null, "LinkHub Updater", L("这个目录中的 LinkHub Updater 已在运行。", "LinkHub Updater is already running in this folder."), DialogTone.Warning);
                 return;
             }
         }
@@ -39,8 +39,9 @@ internal static class Program
         Diagnostics.Record("Error", exception.ToString());
         try
         {
-            MessageBox.Show(L("发生意外错误，详细信息已写入 log/LinkHubUpdater.log。", "An unexpected error occurred. Details were written to log/LinkHubUpdater.log."),
-                "LinkHub Updater", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            UiDialog.Show(null, "LinkHub Updater",
+                L("发生意外错误，详细信息已写入 log/LinkHubUpdater.log。", "An unexpected error occurred. Details were written to log/LinkHubUpdater.log."),
+                DialogTone.Danger);
         }
         catch { }
     }

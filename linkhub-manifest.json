@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "lastUpdated": "2026-12-19",
+  "lastUpdated": "2026-12-22",
   "tools": [
     {
       "id": "linkhub-updater",
       "name": "LinkHub Updater",
-      "version": "1.12.5",
-      "releaseTag": "linkhub-updater-v1.12.5",
+      "version": "1.13.0",
+      "releaseTag": "linkhub-updater-v1.13.0",
       "projectFile": "LinkHubUpdater.csproj",
       "buildCommand": "./build.ps1 -Test -Publish"
     }

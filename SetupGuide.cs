@@ -22,13 +22,15 @@ internal sealed class SetupGuide : Form
     ];
     private readonly string[] _imageFiles = ["about-version.png", "wireless-debugging.png"];
     private readonly List<Image> _images = [];
-    private readonly Label _stepTitle = new() { AutoSize = true, ForeColor = UiTheme.Text, Margin = new Padding(0, 0, 0, 8) };
-    private readonly Label _instructionsLabel = new() { AutoSize = true, MaximumSize = new Size(830, 0), Dock = DockStyle.Fill, TextAlign = ContentAlignment.TopLeft, ForeColor = UiTheme.Muted, Margin = new Padding(0, 0, 0, 6), BackColor = Color.Transparent };
-    private readonly Label _tapHint = new() { AutoSize = true, MaximumSize = new Size(830, 0), ForeColor = UiTheme.Accent, BackColor = UiTheme.AccentSoft, Padding = new Padding(12, 8, 12, 8), Margin = new Padding(0, 2, 0, 5) };
-    private readonly PictureBox _picture = new() { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom, BackColor = Color.FromArgb(249, 250, 252), BorderStyle = BorderStyle.FixedSingle, Margin = new Padding(0, 6, 0, 12) };
+    private readonly MonoLabel _eyebrow = new() { Text = "SETUP GUIDE", SizePt = 7.75f, Weight = UiWeight.SemiBold, Tracking = 0.9f, ForeColor = UiTheme.Accent, Margin = new Padding(0, 0, 0, 4), BackColor = Color.Transparent };
+    private readonly Label _stepTitle = new() { AutoSize = true, ForeColor = UiTheme.Text, Margin = new Padding(0, 0, 0, 8), BackColor = Color.Transparent };
+    private readonly Label _instructionsLabel = new() { AutoSize = true, MaximumSize = new Size(830, 0), Dock = DockStyle.Fill, TextAlign = ContentAlignment.TopLeft, ForeColor = UiTheme.Muted, Margin = new Padding(0, 0, 0, 8), BackColor = Color.Transparent };
+    private readonly Label _tapHint = new() { AutoSize = true, MaximumSize = new Size(830, 0), ForeColor = UiTheme.Warning, BackColor = UiTheme.WarningWash, Padding = new Padding(12, 8, 12, 8), Margin = new Padding(0, 2, 0, 8) };
+    private readonly SurfacePanel _pictureFrame = new() { Dock = DockStyle.Fill, Alternate = true, CornerRadius = 12, Padding = new Padding(10), Margin = new Padding(0, 4, 0, 12) };
+    private readonly PictureBox _picture = new() { Dock = DockStyle.Fill, SizeMode = PictureBoxSizeMode.Zoom, BackColor = UiTheme.Canvas, Margin = new Padding(0) };
     private readonly FluentButton _previous = new() { AutoSize = true, Text = L("上一步", "Previous") };
-    private readonly FluentButton _next = new() { AutoSize = true, Text = L("下一步", "Next") };
-    private readonly FluentButton _done = new() { AutoSize = true, Text = L("已完成", "Done"), DialogResult = DialogResult.OK };
+    private readonly FluentButton _next = new() { AutoSize = true, Text = L("下一步", "Next"), TrailingIcon = UiIcon.ArrowRight };
+    private readonly FluentButton _done = new() { AutoSize = true, Text = L("已完成", "Done"), Icon = UiIcon.Check, DialogResult = DialogResult.OK };
     private int _current;
 
     public SetupGuide()
@@ -42,7 +44,8 @@ internal sealed class SetupGuide : Form
         MinimumSize = new Size(760, 600);
         BackColor = UiTheme.Canvas;
         ForeColor = UiTheme.Text;
-        Font = UiFont.ForText(Text, 10f, UiWeight.Regular);
+        Font = UiFont.ForText(Text, 9.75f, UiWeight.Regular);
+        UiTheme.ApplyDarkTitleBar(this);
 
         for (int i = 0; i < _imageFiles.Length; i++)
         {
@@ -53,28 +56,33 @@ internal sealed class SetupGuide : Form
         }
 
         Padding = new Padding(14);
-        var card = new SurfacePanel { Dock = DockStyle.Fill, Margin = new Padding(16), Padding = new Padding(22) };
-        var layout = new BufferedTable { Dock = DockStyle.Fill, Padding = new Padding(2), ColumnCount = 1, RowCount = 5, BackColor = UiTheme.Surface };
+        var card = new SurfacePanel { Dock = DockStyle.Fill, Margin = new Padding(16), Padding = new Padding(22), CornerRadius = 16 };
+        var layout = new BufferedTable { Dock = DockStyle.Fill, Padding = new Padding(2), ColumnCount = 1, RowCount = 6, BackColor = UiTheme.Surface };
+        layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        layout.Controls.Add(_stepTitle, 0, 0);
-        layout.Controls.Add(_instructionsLabel, 0, 1);
-        layout.Controls.Add(_tapHint, 0, 2);
-        layout.Controls.Add(_picture, 0, 3);
+        _pictureFrame.Controls.Add(_picture);
+        layout.Controls.Add(_eyebrow, 0, 0);
+        layout.Controls.Add(_stepTitle, 0, 1);
+        layout.Controls.Add(_instructionsLabel, 0, 2);
+        layout.Controls.Add(_tapHint, 0, 3);
+        layout.Controls.Add(_pictureFrame, 0, 4);
 
-        var buttons = new BufferedFlow { Dock = DockStyle.Fill, AutoSize = true, FlowDirection = FlowDirection.RightToLeft, BackColor = UiTheme.Surface };
+        var buttons = new BufferedFlow { Dock = DockStyle.Fill, AutoSize = true, FlowDirection = FlowDirection.RightToLeft, BackColor = UiTheme.Surface, Margin = new Padding(0) };
         buttons.Controls.AddRange([_done, _next, _previous]);
-        _done.Glyph = "\uE73E";
-        _next.Glyph = "\uE72A";
-        _previous.Glyph = "\uE72B";
+        _next.TrailingIcon = UiIcon.ArrowRight;
+        _done.Icon = UiIcon.Check;
+        _previous.Icon = UiIcon.None;
         UiTheme.StylePrimary(_done);
         UiTheme.StylePrimary(_next);
         UiTheme.StyleSecondary(_previous);
+        _next.Margin = new Padding(0, 2, 8, 2);
+        _previous.Margin = new Padding(0, 2, 8, 2);
         buttons.Controls.SetChildIndex(_done, 0);
-        layout.Controls.Add(buttons, 0, 4);
+        layout.Controls.Add(buttons, 0, 5);
         card.Controls.Add(layout);
         Controls.Add(card);
         layout.Resize += (_, _) =>
@@ -104,12 +112,12 @@ internal sealed class SetupGuide : Form
         using var batch = new LayoutBatch(_stepTitle.Parent!);
         _current = index;
         _stepTitle.Text = _titles[index];
-        _stepTitle.Font = UiFont.ForText(_stepTitle.Text, 17f, UiWeight.Bold);
+        _stepTitle.Font = UiFont.ForText(_stepTitle.Text, 14f, UiWeight.Bold);
         _instructionsLabel.Text = _instructions[index] + Environment.NewLine +
             L("截图中的菜单文字为英文。不同设备或系统语言的菜单名称可能略有不同。", "Menu labels in the screenshots are in English. Names may vary slightly by device or system language.");
-        _instructionsLabel.Font = UiFont.ForText(_instructionsLabel.Text, 10f, UiWeight.Regular);
+        _instructionsLabel.Font = UiFont.ForText(_instructionsLabel.Text, 9.75f, UiWeight.Regular);
         _tapHint.Text = _tapHints[index];
-        _tapHint.Font = UiFont.ForText(_tapHint.Text, 10.5f, UiWeight.SemiBold);
+        _tapHint.Font = UiFont.ForText(_tapHint.Text, 9.5f, UiWeight.SemiBold);
         _picture.Image = _images[index];
         _previous.Enabled = index > 0;
         _next.Enabled = index < _titles.Length - 1;
@@ -132,9 +140,9 @@ internal sealed class SetupGuide : Form
             ? new Rectangle((int)(10 * scaleX), (int)(670 * scaleY), (int)(472 * scaleX), (int)(84 * scaleY))
             : new Rectangle((int)(1193 * scaleX), (int)(411 * scaleY), (int)(76 * scaleX), (int)(60 * scaleY));
         using var path = UiTheme.RoundedPath(target, (int)(12 * Math.Min(scaleX, scaleY)));
-        using var glow = new Pen(Color.FromArgb(120, UiTheme.Accent), 22 * Math.Min(scaleX, scaleY)) { LineJoin = LineJoin.Round };
+        using var glow = new Pen(Color.FromArgb(120, UiTheme.GuideHighlight), 22 * Math.Min(scaleX, scaleY)) { LineJoin = LineJoin.Round };
         using var halo = new Pen(Color.White, 15 * Math.Min(scaleX, scaleY)) { LineJoin = LineJoin.Round };
-        using var outline = new Pen(UiTheme.Accent, 7 * Math.Min(scaleX, scaleY)) { LineJoin = LineJoin.Round };
+        using var outline = new Pen(UiTheme.GuideHighlight, 7 * Math.Min(scaleX, scaleY)) { LineJoin = LineJoin.Round };
         graphics.DrawPath(glow, path);
         graphics.DrawPath(halo, path);
         graphics.DrawPath(outline, path);

@@ -47,11 +47,8 @@ internal sealed partial class UpdaterForm
 
     private void Preview(string lang)
     {
-        Text = "LinkHub Updater 1.12.5";
-        _versionBadge.Text = "v1.12.5";
-        using var icon = new Icon("Assets/LinkHub.ico", 48, 48);
-        _brandIcon.Image?.Dispose();
-        _brandIcon.Image = icon.ToBitmap();
+        Text = "LinkHub Updater 1.13.0";
+        _versionBadge.Text = "v1.13.0";
         Size = MinimumSize;
         _apk = new UpdateFile("fixture", 22001, false, "");
         _downloadKind = StatusKind.Success;

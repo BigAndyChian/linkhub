@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>LinkHub Updater</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "lifted-graphite": "#232730",
+            "warm-mist": "#A39E93",
+            "error": "#ffb4ab",
+            "surface-variant": "#3f322d",
+            "on-secondary-container": "#b7b8bd",
+            "signal-green": "#63C99B",
+            "secondary": "#c6c6cc",
+            "copper-pressed": "#CF5E2C",
+            "graphite-panel": "#14161A",
+            "on-primary-fixed": "#370e00",
+            "on-error-container": "#ffdad6",
+            "primary-fixed": "#ffdbce",
+            "on-primary-fixed-variant": "#7e2c00",
+            "outline-variant": "#57423a",
+            "copper-tint": "rgba(232,112,58,0.14)",
+            "on-secondary": "#2f3035",
+            "on-secondary-fixed": "#1a1c20",
+            "surface-tint": "#ffb598",
+            "secondary-fixed-dim": "#c6c6cc",
+            "signal-amber": "#E3B25C",
+            "signal-red": "#EF6E62",
+            "dim-ash": "#6F6B63",
+            "inverse-primary": "#a33e07",
+            "error-container": "#93000a",
+            "inverse-surface": "#f4ded7",
+            "hairline-strong": "rgba(243,239,230,0.16)",
+            "bone-white": "#F3EFE6",
+            "outline": "#a68b81",
+            "on-surface-variant": "#dec0b5",
+            "on-tertiary-fixed-variant": "#004e5f",
+            "raised-graphite": "#1B1E24",
+            "copper-hover": "#F28551",
+            "hairline": "rgba(243,239,230,0.08)",
+            "primary-fixed-dim": "#ffb598",
+            "on-primary-container": "#511900",
+            "surface-container-highest": "#3f322d",
+            "secondary-container": "#47494e",
+            "on-secondary-fixed-variant": "#45474b",
+            "surface-bright": "#443631",
+            "on-background": "#f4ded7",
+            "on-tertiary-fixed": "#001f27",
+            "ember-copper": "#E8703A",
+            "surface": "#1b110d",
+            "on-tertiary": "#003642",
+            "surface-container": "#281d19",
+            "surface-dim": "#1b110d",
+            "surface-container-low": "#241915",
+            "primary": "#ffb598",
+            "secondary-fixed": "#e2e2e8",
+            "background": "#1b110d",
+            "on-error": "#690005",
+            "tertiary-fixed-dim": "#5fd5f8",
+            "on-primary": "#591d00",
+            "tertiary": "#5fd5f8",
+            "ink-on-copper": "#180D07",
+            "on-tertiary-container": "#00303c",
+            "primary-container": "#e8703a",
+            "obsidian-stage": "#0C0D10",
+            "tertiary-container": "#00a0c1",
+            "surface-container-lowest": "#160c08",
+            "on-surface": "#f4ded7",
+            "surface-container-high": "#332723",
+            "tertiary-fixed": "#b4ebff",
+            "inverse-on-surface": "#3a2e29"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "12px",
+            "space-xl": "20px",
+            "margin": "16px",
+            "gutter": "14px",
+            "space-xs": "4px",
+            "space-sm": "8px",
+            "space-lg": "16px"
+          },
+          "fontFamily": {
+            "body-md": ["\"Figtree, Noto Sans SC, sans-serif\""],
+            "mono-tabular": ["\"JetBrains Mono, monospace\""],
+            "body-sm": ["\"Figtree, Noto Sans SC, sans-serif\""],
+            "headline-lg": ["\"Figtree, Noto Sans SC, sans-serif\""],
+            "mono-label": ["\"Figtree, Noto Sans SC, sans-serif\""],
+            "headline-sm": ["\"Figtree, Noto Sans SC, sans-serif\""],
+            "headline-md": ["\"Figtree, Noto Sans SC, sans-serif\""]
+          },
+          "fontSize": {
+            "body-md": ["13px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "mono-tabular": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "body-sm": ["12px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-lg": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "mono-label": ["11px", { "lineHeight": "16px", "letterSpacing": "0.12em", "fontWeight": "500" }],
+            "headline-sm": ["13px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-md": ["16px", { "lineHeight": "22px", "letterSpacing": "-0.01em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 350, 'GRAD' 0, 'opsz' 20;
+    }
+    @keyframes copper-breathe {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    @keyframes shimmer-pulse {
+      0%, 100% { opacity: 0.55; }
+      50% { opacity: 0.9; }
+    }
+    .animate-copper-breathe {
+      animation: copper-breathe 2.2s ease-in-out infinite;
+    }
+    .animate-shimmer {
+      animation: shimmer-pulse 1.8s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="bg-obsidian-stage text-bone-white antialiased selection:bg-copper-tint selection:text-bone-white overflow-hidden h-screen w-screen flex items-center justify-center relative">
+<!-- Soft radial copper ambient glow (<= 0.07 opacity) -->
+<div class="pointer-events-none fixed inset-0 flex items-center justify-center">
+<div class="w-[960px] h-[660px] rounded-full bg-ember-copper opacity-[0.06] blur-3xl"></div>
+</div>
+<!-- Compact Desktop Application Window: 920x620 px -->
+<main class="relative w-[920px] h-[620px] bg-obsidian-stage border border-hairline rounded-xl flex flex-col overflow-hidden">
+<!-- 1. Native dark title bar (32px) -->
+<header class="h-8 bg-obsidian-stage border-b border-hairline px-3 flex items-center justify-between shrink-0 select-none">
+<div class="flex items-center gap-2">
+<div class="w-3.5 h-3.5 rounded bg-ember-copper flex items-center justify-center">
+<span class="material-symbols-outlined text-ink-on-copper text-[10px]" data-icon="link">link</span>
+</div>
+<span class="font-body-sm text-body-sm text-warm-mist">LinkHub Updater</span>
+</div>
+<div class="flex items-center gap-1">
+<button aria-label="Minimize" class="w-7 h-6 rounded flex items-center justify-center text-warm-mist hover:bg-raised-graphite hover:text-bone-white transition-colors" type="button">
+<span class="material-symbols-outlined text-[15px]" data-icon="remove">remove</span>
+</button>
+<button aria-label="Maximize" class="w-7 h-6 rounded flex items-center justify-center text-warm-mist hover:bg-raised-graphite hover:text-bone-white transition-colors" type="button">
+<span class="material-symbols-outlined text-[13px]" data-icon="crop_square">crop_square</span>
+</button>
+<button aria-label="Close" class="w-7 h-6 rounded flex items-center justify-center text-warm-mist hover:bg-raised-graphite hover:text-bone-white transition-colors" type="button">
+<span class="material-symbols-outlined text-[15px]" data-icon="close">close</span>
+</button>
+</div>
+</header>
+<!-- 2. In-app dark header (56px) -->
+<div class="h-14 bg-graphite-panel border-b border-hairline px-4 flex items-center justify-between shrink-0">
+<div class="flex items-center gap-3">
+<div class="w-7 h-7 rounded-lg bg-ember-copper flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-ink-on-copper text-[18px]" data-icon="link">link</span>
+</div>
+<span class="font-headline-lg text-headline-lg text-bone-white tracking-tight">LinkHub Updater</span>
+<span class="font-mono-tabular text-mono-tabular bg-raised-graphite text-warm-mist border border-hairline px-2 py-0.5 rounded">v1.13.0</span>
+</div>
+<button class="h-9 px-3 bg-raised-graphite border border-hairline-strong rounded-lg flex items-center gap-2 text-bone-white hover:bg-lifted-graphite transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px] text-warm-mist" data-icon="language">language</span>
+<span class="font-body-sm text-body-sm text-bone-white">简体中文</span>
+<span class="material-symbols-outlined text-[16px] text-warm-mist" data-icon="expand_more">expand_more</span>
+</button>
+</div>
+<!-- 3. Three-step workflow stepper (44px) -->
+<nav aria-label="Workflow steps" class="h-11 bg-obsidian-stage border-b border-hairline px-6 flex items-center justify-between shrink-0">
+<!-- Step 1: Active -->
+<div class="flex items-center gap-2.5 shrink-0">
+<div class="w-6 h-6 rounded-full bg-copper-tint border border-ember-copper flex items-center justify-center">
+<div class="w-2 h-2 rounded-full bg-ember-copper"></div>
+</div>
+<span class="font-headline-sm text-headline-sm text-bone-white">01 升级文件</span>
+</div>
+<div class="flex-1 h-px bg-hairline mx-4"></div>
+<!-- Step 2: Pending -->
+<div class="flex items-center gap-2.5 shrink-0">
+<div class="w-6 h-6 rounded-full border border-dim-ash flex items-center justify-center">
+<span class="font-mono-tabular text-mono-tabular text-dim-ash">2</span>
+</div>
+<span class="font-body-md text-body-md text-dim-ash">02 选择设备</span>
+</div>
+<div class="flex-1 h-px bg-hairline mx-4"></div>
+<!-- Step 3: Pending -->
+<div class="flex items-center gap-2.5 shrink-0">
+<div class="w-6 h-6 rounded-full border border-dim-ash flex items-center justify-center">
+<span class="font-mono-tabular text-mono-tabular text-dim-ash">3</span>
+</div>
+<span class="font-body-md text-body-md text-dim-ash">03 升级与验证</span>
+</div>
+</nav>
+<!-- 4. Main content: asymmetric two-panel split (56% / 44%, 14px gap, 16px padding) -->
+<section class="flex-1 min-h-0 p-4 flex gap-[14px] bg-obsidian-stage">
+<!-- LEFT PANEL: 升级文件 (56%) -->
+<div class="w-[56%] h-full bg-graphite-panel border border-hairline rounded-2xl p-4 flex flex-col justify-between">
+<div class="flex flex-col gap-3">
+<!-- Header -->
+<div class="flex items-start justify-between">
+<div class="flex flex-col gap-0.5">
+<span class="font-mono-label text-mono-label text-ember-copper uppercase">01 — UPDATE FILE</span>
+<h2 class="font-headline-md text-headline-md text-bone-white">升级文件</h2>
+</div>
+<span class="bg-copper-tint text-ember-copper font-mono-label text-mono-label px-2.5 py-0.5 rounded-full">下载中</span>
+</div>
+<!-- Description -->
+<p class="font-body-sm text-body-sm text-warm-mist">从 Cloudflare 下载最新 LinkHub APK，或安装本地 APK 文件。</p>
+<!-- Status strip -->
+<div class="w-full bg-raised-graphite border border-hairline rounded-xl px-3.5 py-2.5 flex items-center justify-between">
+<div class="flex items-center gap-2.5">
+<span class="relative flex h-2.5 w-2.5 items-center justify-center">
+<span class="animate-copper-breathe absolute inline-flex h-full w-full rounded-full bg-ember-copper opacity-60"></span>
+<span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-ember-copper"></span>
+</span>
+<span class="font-body-md text-body-md text-bone-white">正在下载升级文件…</span>
+</div>
+<span class="font-mono-tabular text-mono-tabular text-warm-mist">314 / 748 MB</span>
+</div>
+<!-- Progress bar & readout -->
+<div class="flex flex-col gap-2 pt-1">
+<div class="w-full h-1.5 bg-lifted-graphite rounded-full overflow-hidden">
+<div class="h-full bg-ember-copper rounded-full" style="width: 42%;"></div>
+</div>
+<div class="flex items-baseline justify-between">
+<span class="font-body-sm text-body-sm text-warm-mist">下载 42%</span>
+<span class="font-mono-tabular text-headline-lg font-semibold text-bone-white">42%</span>
+</div>
+</div>
+<!-- Helper line -->
+<p class="font-body-sm text-body-sm text-warm-mist">下载完成后将自动校验 APK 签名与 SHA-256。</p>
+</div>
+<!-- Bottom row of two secondary buttons -->
+<div class="flex items-center gap-2.5 pt-2">
+<button class="flex-1 h-[38px] rounded-[11px] border border-hairline-strong bg-transparent hover:bg-raised-graphite text-bone-white font-body-sm text-body-sm font-medium flex items-center justify-center gap-2 transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px] text-warm-mist" data-icon="refresh">refresh</span>
+<span>重新下载</span>
+</button>
+<button class="flex-1 h-[38px] rounded-[11px] border border-hairline-strong bg-transparent hover:bg-raised-graphite text-bone-white font-body-sm text-body-sm font-medium flex items-center justify-center gap-2 transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px] text-warm-mist" data-icon="description">description</span>
+<span>本地 APK 安装</span>
+</button>
+</div>
+</div>
+<!-- RIGHT PANEL: 设备连接 (44%) -->
+<div class="w-[44%] h-full bg-graphite-panel border border-hairline rounded-2xl p-4 flex flex-col justify-between">
+<div class="flex flex-col gap-3">
+<!-- Header -->
+<div class="flex items-start justify-between">
+<div class="flex flex-col gap-0.5">
+<span class="font-mono-label text-mono-label text-ember-copper uppercase">02 — DEVICE CONNECTION</span>
+<h2 class="font-headline-md text-headline-md text-bone-white">设备连接</h2>
+</div>
+<span class="bg-lifted-graphite text-warm-mist font-mono-label text-mono-label px-2.5 py-0.5 rounded-full flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-ember-copper animate-copper-breathe"></span>
+<span>发现中</span>
+</span>
+</div>
+<!-- Status row -->
+<div class="w-full bg-raised-graphite border border-hairline rounded-xl px-3.5 py-2.5 flex items-center gap-2.5">
+<span class="relative flex h-2.5 w-2.5 items-center justify-center shrink-0">
+<span class="animate-copper-breathe absolute inline-flex h-full w-full rounded-full bg-ember-copper opacity-60"></span>
+<span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-ember-copper"></span>
+</span>
+<span class="font-body-md text-body-md text-bone-white">正在检测无线调试连接…</span>
+</div>
+<!-- Description -->
+<p class="font-body-sm text-body-sm text-warm-mist">让电脑和 LinkHub 连接同一局域网并开启无线调试，工具会自动发现设备。</p>
+<!-- Two compact skeleton placeholder rows separated by 1px Hairlines -->
+<div class="divide-y divide-hairline border-t border-b border-hairline mt-1">
+<div class="h-11 flex items-center justify-between py-2">
+<div class="h-3.5 w-32 rounded bg-lifted-graphite animate-shimmer"></div>
+<div class="h-3 w-24 rounded bg-raised-graphite animate-shimmer"></div>
+</div>
+<div class="h-11 flex items-center justify-between py-2">
+<div class="h-3.5 w-28 rounded bg-lifted-graphite animate-shimmer"></div>
+<div class="h-3 w-20 rounded bg-raised-graphite animate-shimmer"></div>
+</div>
+</div>
+</div>
+<!-- Bottom row of two secondary buttons -->
+<div class="flex items-center gap-2.5 pt-2">
+<button class="flex-1 h-[38px] rounded-[11px] border border-hairline-strong bg-transparent hover:bg-raised-graphite text-bone-white font-body-sm text-body-sm font-medium flex items-center justify-center gap-2 transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px] text-warm-mist" data-icon="link">link</span>
+<span>手动连接</span>
+</button>
+<button class="flex-1 h-[38px] rounded-[11px] border border-hairline-strong bg-transparent hover:bg-raised-graphite text-bone-white font-body-sm text-body-sm font-medium flex items-center justify-center gap-2 transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px] text-warm-mist" data-icon="menu_book">menu_book</span>
+<span>查看图文说明</span>
+</button>
+</div>
+</div>
+</section>
+<!-- 5. Footer (56px) -->
+<footer class="h-14 bg-obsidian-stage border-t border-hairline px-4 flex items-center justify-between shrink-0">
+<span class="font-mono-tabular text-mono-tabular text-dim-ash">APK v2/v3 签名校验 · SHA-256 设备端复核</span>
+<button class="h-[38px] px-5 rounded-[11px] bg-lifted-graphite text-dim-ash font-headline-sm text-headline-sm flex items-center gap-2 cursor-not-allowed" disabled="" type="button">
+<span>继续</span>
+<span class="material-symbols-outlined text-[16px] text-dim-ash" data-icon="arrow_forward">arrow_forward</span>
+</button>
+</footer>
+</main>
+</body></html>

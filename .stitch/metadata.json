@@ -1,0 +1,86 @@
+{
+  "projectId": "13597637668002510119",
+  "title": "LinkHub Updater · Nocturnal Toolbox",
+  "projectUrl": "https://stitch.withgoogle.com/projects/13597637668002510119",
+  "designSystem": {
+    "displayName": "LinkHub Updater",
+    "assetId": "assets/77933a521b34423693cf9714745f095c",
+    "source": "DESIGN.md",
+    "direction": "Nocturnal Screening Room — obsidian stage + graphite panels + bone white + single Ember Copper accent (inherited from VidGrab)",
+    "theme": {
+      "colorMode": "DARK",
+      "headlineFont": "Figtree",
+      "bodyFont": "Noto Sans SC",
+      "labelFont": "JetBrains Mono",
+      "roundness": "ROUND_EIGHT",
+      "canvas": "#0C0D10",
+      "panel": "#14161A",
+      "raised": "#1B1E24",
+      "lifted": "#232730",
+      "text": "#F3EFE6",
+      "muted": "#A39E93",
+      "dim": "#6F6B63",
+      "accent": "#E8703A",
+      "success": "#63C99B",
+      "warning": "#E3B25C",
+      "danger": "#EF6E62"
+    }
+  },
+  "canvas": "920x620 @2x window (screenshots 1840x1240); state sheet 1280x1024 @2x (2560x2048)",
+  "productionFonts": {
+    "latin": "Figtree (bundle, OFL)",
+    "chinese": "DengXian (Windows system font)",
+    "mono": "JetBrains Mono (bundle, OFL; source candidate D:\\Dev\\Personal\\VidGrab\\src\\VidGrab.App\\wwwroot\\fonts\\JetBrainsMono-Variable.ttf)"
+  },
+  "screens": [
+    {
+      "slug": "01-welcome-ready",
+      "label": "升级文件 — 已就绪（自动发现 2 台设备）",
+      "screenId": "4fb63e08a63d412a9d4fa593b5793d12",
+      "screenshot": "designs/01-welcome-ready.png",
+      "stageScreenshot": "designs/01-welcome-ready.stage.png",
+      "html": "designs/01-welcome-ready.html"
+    },
+    {
+      "slug": "02-welcome-downloading",
+      "label": "升级文件 — 下载中（42%）+ 正在发现设备（骨架屏）",
+      "screenId": "5e1c870871a948849da5b709520dbf11",
+      "screenshot": "designs/02-welcome-downloading.png",
+      "stageScreenshot": "designs/02-welcome-downloading.stage.png",
+      "html": "designs/02-welcome-downloading.html"
+    },
+    {
+      "slug": "03-select-devices",
+      "label": "选择设备 — 状态条 / 5555 与全新安装选项 / Termux 提示 / 设备表",
+      "screenId": "ccaf9df7828e4204b2528da12e8218fb",
+      "screenshot": "designs/03-select-devices.png",
+      "stageScreenshot": "designs/03-select-devices.stage.png",
+      "html": "designs/03-select-devices.html"
+    },
+    {
+      "slug": "04-upgrading",
+      "label": "升级与验证 — 升级中 68% + 四段子流程导轨 + 设备进度",
+      "screenId": "43fe8dcfa19642ac9d0abfebdec30371",
+      "screenshot": "designs/04-upgrading.png",
+      "stageScreenshot": "designs/04-upgrading.stage.png",
+      "html": "designs/04-upgrading.html"
+    },
+    {
+      "slug": "05-results",
+      "label": "升级与验证 — 升级结果（验证通过 1 / 跳过 1）",
+      "screenId": "30c7bdbefda9423992af80cec34d8ac6",
+      "screenshot": "designs/05-results.png",
+      "stageScreenshot": "designs/05-results.stage.png",
+      "html": "designs/05-results.html"
+    },
+    {
+      "slug": "06-dialogs-states",
+      "label": "确认、空状态与反馈 — Termux 删除 / 全新安装 / 预检与空状态 / 下载失败 + 本地 APK + Toast",
+      "screenId": "5a01661b7cdb470b9208edba35266810",
+      "screenshot": "designs/06-dialogs-states.png",
+      "html": "designs/06-dialogs-states.html"
+    }
+  ],
+  "generatedAt": "2026-12-22",
+  "generatedBy": "stitch MCP (generate_screen_from_text) + .stitch/DESIGN.md"
+}

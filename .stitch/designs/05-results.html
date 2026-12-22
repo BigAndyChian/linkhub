@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>LinkHub Updater — 升级结果</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary-fixed-dim": "#5fd5f8",
+            "ink-on-copper": "#180D07",
+            "secondary-container": "#47494e",
+            "on-primary-fixed-variant": "#7e2c00",
+            "raised-graphite": "#1B1E24",
+            "signal-red": "#EF6E62",
+            "primary-fixed-dim": "#ffb598",
+            "secondary-fixed-dim": "#c6c6cc",
+            "lifted-graphite": "#232730",
+            "on-primary-container": "#511900",
+            "obsidian-stage": "#0C0D10",
+            "tertiary": "#5fd5f8",
+            "copper-tint": "rgba(232,112,58,0.14)",
+            "outline-variant": "#57423a",
+            "hairline-strong": "rgba(243,239,230,0.16)",
+            "surface-container-low": "#241915",
+            "background": "#1b110d",
+            "surface-bright": "#443631",
+            "on-secondary-fixed": "#1a1c20",
+            "on-tertiary": "#003642",
+            "secondary": "#c6c6cc",
+            "hairline": "rgba(243,239,230,0.08)",
+            "primary": "#ffb598",
+            "secondary-fixed": "#e2e2e8",
+            "primary-container": "#e8703a",
+            "inverse-on-surface": "#3a2e29",
+            "on-surface-variant": "#dec0b5",
+            "tertiary-fixed": "#b4ebff",
+            "on-secondary": "#2f3035",
+            "surface-dim": "#1b110d",
+            "graphite-panel": "#14161A",
+            "error": "#ffb4ab",
+            "surface-variant": "#3f322d",
+            "signal-green": "#63C99B",
+            "surface": "#1b110d",
+            "on-background": "#f4ded7",
+            "surface-tint": "#ffb598",
+            "ember-copper": "#E8703A",
+            "inverse-surface": "#f4ded7",
+            "on-tertiary-fixed-variant": "#004e5f",
+            "surface-container": "#281d19",
+            "on-surface": "#f4ded7",
+            "copper-pressed": "#CF5E2C",
+            "inverse-primary": "#a33e07",
+            "tertiary-container": "#00a0c1",
+            "surface-container-lowest": "#160c08",
+            "on-error-container": "#ffdad6",
+            "on-tertiary-container": "#00303c",
+            "surface-container-highest": "#3f322d",
+            "surface-container-high": "#332723",
+            "copper-hover": "#F28551",
+            "error-container": "#93000a",
+            "dim-ash": "#6F6B63",
+            "on-primary-fixed": "#370e00",
+            "on-secondary-container": "#b7b8bd",
+            "warm-mist": "#A39E93",
+            "on-error": "#690005",
+            "on-secondary-fixed-variant": "#45474b",
+            "primary-fixed": "#ffdbce",
+            "bone-white": "#F3EFE6",
+            "on-tertiary-fixed": "#001f27",
+            "signal-amber": "#E3B25C",
+            "on-primary": "#591d00",
+            "outline": "#a68b81"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "4px",
+            "gutter": "14px",
+            "space-sm": "8px",
+            "space-lg": "16px",
+            "space-xl": "20px",
+            "margin": "16px",
+            "space-md": "12px"
+          },
+          "fontFamily": {
+            "headline-sm": ["Figtree", "Noto Sans SC", "sans-serif"],
+            "mono-label": ["Figtree", "Noto Sans SC", "sans-serif"],
+            "mono-tabular": ["JetBrains Mono", "monospace"],
+            "body-md": ["Figtree", "Noto Sans SC", "sans-serif"],
+            "headline-lg": ["Figtree", "Noto Sans SC", "sans-serif"],
+            "headline-md": ["Figtree", "Noto Sans SC", "sans-serif"],
+            "body-sm": ["Figtree", "Noto Sans SC", "sans-serif"]
+          },
+          "fontSize": {
+            "headline-sm": ["13px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "mono-label": ["11px", { "lineHeight": "16px", "letterSpacing": "0.12em", "fontWeight": "500" }],
+            "mono-tabular": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "body-md": ["13px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-lg": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-md": ["16px", { "lineHeight": "22px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "body-sm": ["12px", { "lineHeight": "18px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      user-select: none;
+    }
+    .ambient-copper-glow {
+      background: radial-gradient(circle at 50% 45%, rgba(232, 112, 58, 0.065) 0%, rgba(12, 13, 16, 0) 62%);
+    }
+  </style>
+</head>
+<body class="bg-obsidian-stage text-bone-white antialiased selection:bg-copper-tint selection:text-bone-white overflow-hidden">
+<!-- 1280x800 Presentation Stage -->
+<div class="relative w-screen h-screen min-w-[960px] min-h-[640px] bg-obsidian-stage flex items-center justify-center overflow-hidden">
+<!-- Soft radial copper ambient glow (<= 0.07 opacity) -->
+<div class="pointer-events-none absolute inset-0 ambient-copper-glow"></div>
+<!-- Compact Desktop Application Window: 920x620 -->
+<div class="relative z-10 w-[920px] h-[620px] bg-obsidian-stage border border-hairline rounded-xl flex flex-col overflow-hidden">
+<!-- 1. Native Dark Title Bar (32px) -->
+<header class="h-[32px] shrink-0 bg-obsidian-stage border-b border-hairline px-3 flex items-center justify-between select-none">
+<div class="flex items-center gap-2">
+<span class="w-3.5 h-3.5 rounded-[4px] bg-ember-copper flex items-center justify-center">
+<span class="material-symbols-outlined text-ink-on-copper text-[11px] leading-none" style="font-variation-settings: 'wght' 600;">link</span>
+</span>
+<span class="font-body-sm text-body-sm text-warm-mist tracking-tight">LinkHub Updater</span>
+</div>
+<div class="flex items-center gap-1">
+<button aria-label="最小化" class="w-7 h-6 rounded flex items-center justify-center text-warm-mist hover:bg-raised-graphite hover:text-bone-white transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[15px]">remove</span>
+</button>
+<button aria-label="最大化" class="w-7 h-6 rounded flex items-center justify-center text-warm-mist hover:bg-raised-graphite hover:text-bone-white transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[13px]">crop_square</span>
+</button>
+<button aria-label="关闭" class="w-7 h-6 rounded flex items-center justify-center text-warm-mist hover:bg-signal-red/15 hover:text-signal-red transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[15px]">close</span>
+</button>
+</div>
+</header>
+<!-- 2. In-App Dark Header (56px) -->
+<div class="h-[56px] shrink-0 bg-graphite-panel border-b border-hairline px-4 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-7 h-7 rounded-lg bg-ember-copper flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-ink-on-copper text-[18px]" style="font-variation-settings: 'wght' 600;">link</span>
+</div>
+<div class="flex items-center gap-2.5">
+<h1 class="font-headline-lg text-headline-lg text-bone-white font-bold tracking-tight leading-none">LinkHub Updater</h1>
+<span class="px-2 py-0.5 rounded-md bg-raised-graphite border border-hairline font-mono-tabular text-mono-tabular text-warm-mist">v1.13.0</span>
+</div>
+</div>
+<button class="h-8 px-2.5 rounded-lg bg-raised-graphite border border-hairline-strong flex items-center gap-1.5 text-bone-white hover:bg-lifted-graphite transition-colors duration-150" type="button">
+<span class="material-symbols-outlined text-[15px] text-warm-mist">language</span>
+<span class="font-body-sm text-body-sm text-bone-white">简体中文</span>
+<span class="material-symbols-outlined text-[15px] text-warm-mist">expand_more</span>
+</button>
+</div>
+<!-- 3. Three-Step Workflow Stepper (44px) -->
+<nav aria-label="升级步骤" class="h-[44px] shrink-0 bg-obsidian-stage px-4 flex items-center justify-center gap-2 border-b border-hairline">
+<!-- Step 01: DONE -->
+<div class="flex items-center gap-2 px-3 py-1 rounded-full bg-signal-green/10 border border-signal-green/25">
+<span class="w-4 h-4 rounded-full bg-signal-green flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-ink-on-copper text-[12px]" style="font-variation-settings: 'wght' 700;">check</span>
+</span>
+<span class="font-body-sm text-body-sm text-signal-green font-medium">01 升级文件</span>
+</div>
+<div class="w-6 h-px bg-signal-green/35"></div>
+<!-- Step 02: DONE -->
+<div class="flex items-center gap-2 px-3 py-1 rounded-full bg-signal-green/10 border border-signal-green/25">
+<span class="w-4 h-4 rounded-full bg-signal-green flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-ink-on-copper text-[12px]" style="font-variation-settings: 'wght' 700;">check</span>
+</span>
+<span class="font-body-sm text-body-sm text-signal-green font-medium">02 选择设备</span>
+</div>
+<div class="w-6 h-px bg-signal-green/35"></div>
+<!-- Step 03: DONE (Terminal State) -->
+<div class="flex items-center gap-2 px-3 py-1 rounded-full bg-signal-green/10 border border-signal-green/25">
+<span class="w-4 h-4 rounded-full bg-signal-green flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-ink-on-copper text-[12px]" style="font-variation-settings: 'wght' 700;">check</span>
+</span>
+<span class="font-body-sm text-body-sm text-signal-green font-medium">03 升级与验证</span>
+</div>
+</nav>
+<!-- 4. Main Content (Compact Single Column, 12px gap, 16px horizontal padding) -->
+<main class="flex-1 min-h-0 px-4 py-3 flex flex-col gap-3 overflow-hidden">
+<!-- A. RESULTS SUMMARY PANEL -->
+<section class="bg-graphite-panel border border-hairline rounded-2xl p-4 flex flex-col gap-3.5 shrink-0">
+<div class="flex items-start justify-between">
+<div class="flex flex-col gap-0.5">
+<span class="font-mono-label text-mono-label text-ember-copper">03 — UPGRADE &amp; VERIFY</span>
+<h2 class="font-headline-lg text-[18px] leading-[24px] font-bold text-bone-white tracking-tight">升级结果</h2>
+<p class="font-body-sm text-body-sm text-warm-mist">查看各台 LinkHub 的升级结果。</p>
+</div>
+<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-signal-green/12 border border-signal-green/25">
+<span class="material-symbols-outlined text-signal-green text-[14px]" style="font-variation-settings: 'wght' 600;">check_circle</span>
+<span class="font-body-sm text-body-sm text-signal-green font-medium">已完成</span>
+</div>
+</div>
+<!-- Continuous Segmented Summary Strip -->
+<div class="bg-raised-graphite border border-hairline rounded-xl grid grid-cols-4 divide-x divide-hairline">
+<!-- Cell 1: 验证通过 -->
+<div class="px-4 py-3 flex items-center gap-2.5">
+<span class="material-symbols-outlined text-signal-green text-[16px]" style="font-variation-settings: 'wght' 600;">check_circle</span>
+<span class="font-mono-tabular text-[26px] leading-none font-semibold text-signal-green">1</span>
+<span class="font-body-sm text-body-sm text-warm-mist">验证通过</span>
+</div>
+<!-- Cell 2: 有提示 -->
+<div class="px-4 py-3 flex items-center gap-2.5">
+<span class="material-symbols-outlined text-signal-amber text-[16px]" style="font-variation-settings: 'wght' 500;">warning</span>
+<span class="font-mono-tabular text-[26px] leading-none font-semibold text-dim-ash">0</span>
+<span class="font-body-sm text-body-sm text-warm-mist">有提示</span>
+</div>
+<!-- Cell 3: 失败 -->
+<div class="px-4 py-3 flex items-center gap-2.5">
+<span class="material-symbols-outlined text-signal-red text-[16px]" style="font-variation-settings: 'wght' 600;">cancel</span>
+<span class="font-mono-tabular text-[26px] leading-none font-semibold text-dim-ash">0</span>
+<span class="font-body-sm text-body-sm text-warm-mist">失败</span>
+</div>
+<!-- Cell 4: 已取消 -->
+<div class="px-4 py-3 flex items-center gap-2.5">
+<span class="material-symbols-outlined text-dim-ash text-[16px]" style="font-variation-settings: 'wght' 500;">do_not_disturb_on</span>
+<span class="font-mono-tabular text-[26px] leading-none font-semibold text-dim-ash">0</span>
+<span class="font-body-sm text-body-sm text-warm-mist">已取消</span>
+</div>
+</div>
+</section>
+<!-- B. DEVICE RESULTS PANEL -->
+<section class="flex-1 min-h-0 bg-graphite-panel border border-hairline rounded-2xl p-4 flex flex-col gap-2.5">
+<div class="flex items-center gap-2.5 shrink-0">
+<h3 class="font-headline-md text-headline-md text-bone-white">设备（2）</h3>
+<span class="px-2 py-0.5 rounded-md bg-raised-graphite border border-hairline font-body-sm text-[11px] leading-[16px] text-warm-mist">1 台已升级</span>
+</div>
+<div class="flex-1 min-h-0 overflow-y-auto">
+<table class="w-full border-collapse text-left">
+<thead>
+<tr class="border-b border-hairline">
+<th class="py-2 pr-3 font-mono-label text-[10px] leading-[14px] tracking-[0.12em] uppercase text-dim-ash font-medium w-[22%]">LinkHub</th>
+<th class="py-2 px-3 font-mono-label text-[10px] leading-[14px] tracking-[0.12em] uppercase text-dim-ash font-medium w-[26%]">IP 和端口</th>
+<th class="py-2 px-3 font-mono-label text-[10px] leading-[14px] tracking-[0.12em] uppercase text-dim-ash font-medium w-[24%]">版本比对</th>
+<th class="py-2 pl-3 font-mono-label text-[10px] leading-[14px] tracking-[0.12em] uppercase text-dim-ash font-medium w-[28%]">状态</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-hairline">
+<!-- Row 1: Muted/neutral, skipped -->
+<tr class="h-[46px]">
+<td class="py-2.5 pr-3">
+<div class="flex items-center gap-2">
+<span class="w-[5px] h-[5px] rounded-full bg-ember-copper/60 shrink-0"></span>
+<span class="font-body-md text-body-md text-warm-mist font-medium">A3</span>
+</div>
+</td>
+<td class="py-2.5 px-3 font-mono-tabular text-mono-tabular text-warm-mist">192.0.2.1:36433</td>
+<td class="py-2.5 px-3 font-mono-tabular text-mono-tabular text-warm-mist">22001</td>
+<td class="py-2.5 pl-3">
+<div class="inline-flex items-center gap-1.5 text-warm-mist">
+<span class="material-symbols-outlined text-[15px] text-dim-ash">remove</span>
+<span class="font-body-md text-body-md text-warm-mist">已是最新，已跳过</span>
+</div>
+</td>
+</tr>
+<!-- Row 2: Success -->
+<tr class="h-[46px]">
+<td class="py-2.5 pr-3">
+<div class="flex items-center gap-2">
+<span class="w-[5px] h-[5px] rounded-full bg-ember-copper shrink-0"></span>
+<span class="font-body-md text-body-md text-bone-white font-medium">E3-DBB1</span>
+</div>
+</td>
+<td class="py-2.5 px-3 font-mono-tabular text-mono-tabular text-warm-mist">192.0.2.2:5555</td>
+<td class="py-2.5 px-3 font-mono-tabular text-mono-tabular text-warm-mist">
+<span>20091</span>
+<span class="mx-1 text-dim-ash">→</span>
+<span class="text-bone-white font-medium">22001</span>
+</td>
+<td class="py-2.5 pl-3">
+<div class="inline-flex items-center gap-1.5 text-signal-green">
+<span class="material-symbols-outlined text-[15px]" style="font-variation-settings: 'wght' 600;">check</span>
+<span class="font-body-md text-body-md text-signal-green font-medium">升级成功，已打开 App</span>
+</div>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+</main>
+<!-- 5. Footer (56px) -->
+<footer class="h-[56px] shrink-0 bg-obsidian-stage border-t border-hairline px-6 flex items-center justify-between">
+<div class="font-mono-tabular text-mono-tabular text-dim-ash">
+          日志已写入 <span class="text-warm-mist">log/LinkHubUpdater.log</span>
+</div>
+<button class="h-[42px] px-5 rounded-[11px] bg-ember-copper hover:bg-copper-hover active:bg-copper-pressed active:translate-y-px transition-all duration-150 inline-flex items-center gap-1.5 text-ink-on-copper font-headline-sm text-headline-sm font-semibold" type="button">
+<span class="material-symbols-outlined text-[17px]" style="font-variation-settings: 'wght' 600;">check</span>
+<span>关闭</span>
+</button>
+</footer>
+</div>
+</div>
+</body></html>

@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="zh-CN"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>LinkHub Updater · State Sheet 06</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500;600&amp;family=Noto+Sans+SC:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "copper-hover": "#F28551",
+            "primary-fixed-dim": "#ffb598",
+            "surface-dim": "#1b110d",
+            "error-container": "#93000a",
+            "tertiary": "#5fd5f8",
+            "graphite-panel": "#14161A",
+            "warm-mist": "#A39E93",
+            "surface-container-low": "#241915",
+            "secondary-fixed-dim": "#c6c6cc",
+            "surface-tint": "#ffb598",
+            "on-secondary-container": "#b7b8bd",
+            "surface-bright": "#443631",
+            "surface-variant": "#3f322d",
+            "inverse-primary": "#a33e07",
+            "lifted-graphite": "#232730",
+            "on-tertiary": "#003642",
+            "on-primary-container": "#511900",
+            "primary-container": "#e8703a",
+            "raised-graphite": "#1B1E24",
+            "tertiary-container": "#00a0c1",
+            "secondary-container": "#47494e",
+            "surface": "#1b110d",
+            "signal-red": "#EF6E62",
+            "on-tertiary-container": "#00303c",
+            "on-background": "#f4ded7",
+            "background": "#1b110d",
+            "inverse-on-surface": "#3a2e29",
+            "on-secondary": "#2f3035",
+            "outline": "#a68b81",
+            "on-primary": "#591d00",
+            "on-primary-fixed-variant": "#7e2c00",
+            "obsidian-stage": "#0C0D10",
+            "on-primary-fixed": "#370e00",
+            "bone-white": "#F3EFE6",
+            "outline-variant": "#57423a",
+            "on-tertiary-fixed-variant": "#004e5f",
+            "primary-fixed": "#ffdbce",
+            "on-error": "#690005",
+            "on-secondary-fixed": "#1a1c20",
+            "ink-on-copper": "#180D07",
+            "surface-container-highest": "#3f322d",
+            "secondary": "#c6c6cc",
+            "secondary-fixed": "#e2e2e8",
+            "on-secondary-fixed-variant": "#45474b",
+            "on-surface": "#f4ded7",
+            "inverse-surface": "#f4ded7",
+            "signal-green": "#63C99B",
+            "copper-tint": "rgba(232,112,58,0.14)",
+            "surface-container-lowest": "#160c08",
+            "on-tertiary-fixed": "#001f27",
+            "copper-pressed": "#CF5E2C",
+            "hairline": "rgba(243,239,230,0.08)",
+            "hairline-strong": "rgba(243,239,230,0.16)",
+            "tertiary-fixed": "#b4ebff",
+            "ember-copper": "#E8703A",
+            "on-error-container": "#ffdad6",
+            "on-surface-variant": "#dec0b5",
+            "surface-container": "#281d19",
+            "primary": "#ffb598",
+            "dim-ash": "#6F6B63",
+            "surface-container-high": "#332723",
+            "error": "#ffb4ab",
+            "signal-amber": "#E3B25C",
+            "tertiary-fixed-dim": "#5fd5f8"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "12px",
+            "space-lg": "16px",
+            "gutter": "14px",
+            "space-xs": "4px",
+            "margin": "16px",
+            "space-sm": "8px",
+            "space-xl": "20px"
+          },
+          "fontFamily": {
+            "headline-sm": ["Figtree, Noto Sans SC, sans-serif"],
+            "headline-md": ["Figtree, Noto Sans SC, sans-serif"],
+            "headline-lg": ["Figtree, Noto Sans SC, sans-serif"],
+            "mono-tabular": ["JetBrains Mono, monospace"],
+            "mono-label": ["JetBrains Mono, Noto Sans SC, sans-serif"],
+            "body-md": ["Figtree, Noto Sans SC, sans-serif"],
+            "body-sm": ["Figtree, Noto Sans SC, sans-serif"]
+          },
+          "fontSize": {
+            "headline-sm": ["13px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-md": ["16px", { "lineHeight": "22px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-lg": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "mono-tabular": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "mono-label": ["11px", { "lineHeight": "16px", "letterSpacing": "0.12em", "fontWeight": "500" }],
+            "body-md": ["13px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "body-sm": ["12px", { "lineHeight": "18px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-obsidian-stage text-bone-white antialiased flex items-center justify-center min-h-screen">
+<main class="w-[1280px] h-[800px] bg-obsidian-stage p-[40px] flex flex-col overflow-hidden">
+<!-- BOARD HEADER -->
+<header class="h-[72px] flex items-start justify-between border-b border-hairline pb-3 mb-[20px] shrink-0">
+<div class="flex flex-col">
+<span class="font-mono-label text-mono-label text-ember-copper">LINKHUB UPDATER · STATE SHEET</span>
+<h1 class="font-headline-lg text-headline-lg text-bone-white mt-0.5">确认、空状态与反馈</h1>
+<p class="font-body-sm text-body-sm text-warm-mist mt-0.5">关键安全确认、异常提示与即时反馈的统一处理。</p>
+</div>
+<div class="font-mono-tabular text-mono-tabular text-dim-ash pt-1">v1.13.0 · 06 / 06</div>
+</header>
+<!-- 2x2 STATE GRID -->
+<section class="grid grid-cols-2 grid-rows-2 gap-[20px] flex-1 min-h-0">
+<!-- TILE 1: 01 · TERMUX 删除确认 -->
+<article class="bg-graphite-panel rounded-[18px] border border-hairline p-[18px] flex flex-col overflow-hidden relative">
+<div class="font-mono-label text-mono-label text-dim-ash pb-2.5 border-b border-hairline mb-3 shrink-0">01 · TERMUX 删除确认</div>
+<div class="relative flex-1 rounded-[12px] bg-obsidian-stage/70 border border-hairline overflow-hidden flex items-center justify-center p-3">
+<!-- Dimmed Step-2 Backdrop -->
+<div class="absolute inset-0 p-4 flex flex-col gap-2.5 opacity-20 pointer-events-none select-none">
+<div class="h-7 w-44 rounded bg-raised-graphite border border-hairline"></div>
+<div class="h-9 w-full rounded bg-raised-graphite border border-hairline"></div>
+<div class="h-9 w-full rounded bg-raised-graphite border border-hairline"></div>
+<div class="h-11 w-full rounded bg-raised-graphite border border-hairline mt-1"></div>
+</div>
+<!-- Centered Confirmation Modal -->
+<div class="relative z-10 w-[430px] max-w-full bg-graphite-panel rounded-[18px] border border-hairline-strong p-4 flex flex-col gap-3">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-full bg-signal-red/15 border border-signal-red/30 flex items-center justify-center text-signal-red shrink-0">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24">
+<path d="M3 6h18"></path>
+<path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path>
+<path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+<line x1="10" x2="10" y1="11" y2="17"></line>
+<line x1="14" x2="14" y1="11" y2="17"></line>
+</svg>
+</div>
+<h2 class="font-headline-md text-headline-md text-bone-white">删除 Termux</h2>
+</div>
+<p class="font-body-md text-body-md text-warm-mist">将永久删除以下设备用户 0 中的 Termux 及其数据：</p>
+<div class="bg-raised-graphite rounded-[10px] border border-hairline px-3 py-2">
+<span class="font-mono-tabular text-mono-tabular text-bone-white">E3-DBB1 · 192.0.2.2:5555</span>
+</div>
+<p class="font-body-sm text-body-sm text-signal-red">请先备份 Termux 数据，此操作无法撤销。</p>
+<div class="flex items-center justify-end gap-2 pt-1">
+<button class="h-[34px] px-3.5 rounded-[9px] border border-hairline-strong text-bone-white font-headline-sm text-headline-sm hover:bg-raised-graphite transition-colors" type="button">取消</button>
+<button class="h-[34px] px-3.5 rounded-[9px] border border-signal-red text-signal-red font-headline-sm text-headline-sm hover:bg-signal-red/10 transition-colors" type="button">移除 Termux</button>
+</div>
+</div>
+</div>
+</article>
+<!-- TILE 2: 02 · 全新安装确认 -->
+<article class="bg-graphite-panel rounded-[18px] border border-hairline p-[18px] flex flex-col overflow-hidden relative">
+<div class="font-mono-label text-mono-label text-dim-ash pb-2.5 border-b border-hairline mb-3 shrink-0">02 · 全新安装确认</div>
+<div class="relative flex-1 rounded-[12px] bg-obsidian-stage/70 border border-hairline overflow-hidden flex items-center justify-center p-3">
+<!-- Dimmed Step-2 Backdrop -->
+<div class="absolute inset-0 p-4 flex flex-col gap-2.5 opacity-20 pointer-events-none select-none">
+<div class="h-7 w-40 rounded bg-raised-graphite border border-hairline"></div>
+<div class="h-9 w-full rounded bg-raised-graphite border border-hairline"></div>
+<div class="h-9 w-full rounded bg-raised-graphite border border-hairline"></div>
+<div class="h-11 w-full rounded bg-raised-graphite border border-hairline mt-1"></div>
+</div>
+<!-- Centered Warning Modal -->
+<div class="relative z-10 w-[430px] max-w-full bg-graphite-panel rounded-[18px] border border-hairline-strong p-4 flex flex-col gap-3">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-full bg-signal-amber/15 border border-signal-amber/30 flex items-center justify-center text-signal-amber shrink-0">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24">
+<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+<line x1="12" x2="12" y1="9" y2="13"></line>
+<line x1="12" x2="12.01" y1="17" y2="17"></line>
+</svg>
+</div>
+<h2 class="font-headline-md text-headline-md text-bone-white">全新安装</h2>
+</div>
+<div class="bg-raised-graphite rounded-[10px] border border-hairline px-3 py-2 flex items-center justify-between gap-2">
+<span class="font-mono-tabular text-mono-tabular text-bone-white">E3-DBB1 · 192.0.2.2:5555</span>
+<span class="font-mono-tabular text-mono-tabular text-signal-amber">20091 → 22001</span>
+</div>
+<p class="font-body-md text-body-md text-warm-mist">将卸载 LinkHub 并永久删除本地应用数据。如果安装失败，设备可能没有可用的 LinkHub。继续吗？</p>
+<div class="flex items-center justify-end gap-2 pt-1">
+<button class="h-[34px] px-3.5 rounded-[9px] border border-hairline-strong text-bone-white font-headline-sm text-headline-sm hover:bg-raised-graphite transition-colors" type="button">取消</button>
+<button class="h-[34px] px-4 rounded-[9px] bg-ember-copper text-ink-on-copper font-headline-sm text-headline-sm hover:bg-copper-hover active:bg-copper-pressed transition-colors" type="button">继续</button>
+</div>
+</div>
+</div>
+</article>
+<!-- TILE 3: 03 · 预检提示与空设备状态 -->
+<article class="bg-graphite-panel rounded-[18px] border border-hairline p-[18px] flex flex-col overflow-hidden">
+<div class="font-mono-label text-mono-label text-dim-ash pb-2.5 border-b border-hairline mb-3 shrink-0">03 · 预检提示与空设备状态</div>
+<div class="flex-1 flex flex-col gap-3 min-h-0">
+<!-- Inline Amber Notice Bar -->
+<div class="bg-signal-amber/10 border border-signal-amber/30 rounded-[10px] px-3 py-2 flex items-start gap-2.5 shrink-0">
+<svg class="w-4 h-4 text-signal-amber shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24">
+<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+<line x1="12" x2="12" y1="9" y2="13"></line>
+<line x1="12" x2="12.01" y1="17" y2="17"></line>
+</svg>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-bone-white">全新安装需要可验证的设备序列号。</span>
+<span class="font-body-sm text-body-sm text-warm-mist">取消勾选「全新安装」即可正常升级；删除 Termux 不需要开启「全新安装」。</span>
+</div>
+</div>
+<!-- Compact Device Panel -->
+<div class="bg-raised-graphite/60 border border-hairline rounded-[12px] flex-1 flex flex-col overflow-hidden min-h-0">
+<div class="flex items-center justify-between px-3 py-2 border-b border-hairline shrink-0">
+<span class="font-headline-sm text-headline-sm text-bone-white">设备（0）</span>
+<button class="h-[26px] px-2.5 rounded-[7px] border border-hairline-strong text-bone-white font-body-sm text-body-sm hover:bg-lifted-graphite transition-colors" type="button">手动连接设备</button>
+</div>
+<div class="flex-1 flex flex-col items-center justify-center gap-2 px-4 text-center">
+<!-- Composed Device + Radar Line Illustration -->
+<svg class="w-12 h-12 text-dim-ash" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" viewbox="0 0 48 48">
+<rect class="stroke-hairline-strong" height="28" rx="3" width="18" x="15" y="10"></rect>
+<line x1="21" x2="27" y1="34" y2="34"></line>
+<path class="text-dim-ash" d="M10 18a12 12 0 0 0 0 12"></path>
+<path class="text-dim-ash" d="M6 14a18 18 0 0 0 0 20"></path>
+<path class="text-dim-ash" d="M38 18a12 12 0 0 1 0 12"></path>
+<path class="text-dim-ash" d="M42 14a18 18 0 0 1 0 20"></path>
+</svg>
+<p class="font-body-md text-body-md text-bone-white">尚未连接设备。请使用手动连接填写设备 IP 和端口。</p>
+<button class="h-[30px] px-3 rounded-[8px] border border-hairline-strong bg-graphite-panel text-bone-white font-headline-sm text-headline-sm hover:bg-lifted-graphite transition-colors" type="button">手动连接设备</button>
+</div>
+</div>
+</div>
+</article>
+<!-- TILE 4: 04 · 下载失败、本地 APK 与 Toast -->
+<article class="bg-graphite-panel rounded-[18px] border border-hairline p-[18px] flex flex-col overflow-hidden">
+<div class="font-mono-label text-mono-label text-dim-ash pb-2.5 border-b border-hairline mb-3 shrink-0">04 · 下载失败、本地 APK 与 Toast</div>
+<div class="flex-1 flex flex-col gap-[12px] justify-between min-h-0">
+<!-- (a) Failure Module -->
+<div class="bg-raised-graphite border border-hairline rounded-[12px] p-3 flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="bg-signal-red/15 border border-signal-red/30 text-signal-red px-2 py-0.5 rounded-full font-body-sm text-body-sm">下载失败</span>
+<span class="font-mono-tabular text-mono-tabular text-dim-ash">42%</span>
+</div>
+<div class="w-full h-[6px] rounded-full bg-lifted-graphite overflow-hidden">
+<div class="h-full w-[42%] bg-signal-red rounded-full"></div>
+</div>
+<div class="flex items-center justify-between gap-2 pt-0.5">
+<div class="flex items-center gap-1.5 text-signal-red">
+<svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24">
+<circle cx="12" cy="12" r="10"></circle>
+<line x1="12" x2="12" y1="8" y2="12"></line>
+<line x1="12" x2="12.01" y1="16" y2="16"></line>
+</svg>
+<span class="font-body-sm text-body-sm">检查或下载超时，请重试。</span>
+</div>
+<button class="h-[26px] px-2.5 rounded-[7px] border border-hairline-strong text-bone-white font-body-sm text-body-sm hover:bg-lifted-graphite transition-colors shrink-0" type="button">重试</button>
+</div>
+</div>
+<!-- (b) Local APK Module -->
+<div class="bg-raised-graphite border border-hairline rounded-[12px] p-3 flex items-center justify-between gap-3">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-8 h-8 rounded-[8px] bg-lifted-graphite border border-hairline flex items-center justify-center text-warm-mist shrink-0">
+<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewbox="0 0 24 24">
+<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+<polyline points="14 2 14 8 20 8"></polyline>
+<line x1="16" x2="8" y1="13" y2="13"></line>
+<line x1="16" x2="8" y1="17" y2="17"></line>
+</svg>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-headline-sm text-headline-sm text-bone-white">本地 APK 已加载</span>
+<span class="font-mono-tabular text-mono-tabular text-dim-ash truncate">SHA-256 4804D0E1…E15C88531</span>
+</div>
+</div>
+<span class="bg-signal-green/15 border border-signal-green/30 text-signal-green px-2.5 py-0.5 rounded-full font-body-sm text-body-sm shrink-0">已加载</span>
+</div>
+<!-- (c) Toast Pill -->
+<div class="flex justify-center pt-1">
+<div class="bg-lifted-graphite border border-hairline-strong rounded-full px-4 py-1.5 flex items-center gap-2">
+<span class="w-2 h-2 rounded-full bg-ember-copper"></span>
+<span class="font-body-md text-body-md text-bone-white">已重新扫描设备</span>
+</div>
+</div>
+</div>
+</article>
+</section>
+</main>
+</body></html>
